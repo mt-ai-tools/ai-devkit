@@ -65,10 +65,11 @@ Don't:
 
 ## Ending a session
 When: a brief is closed, or a draft taken as small work is
-  finished.
+  finished, and the organizer shows the session holds no other
+  brief or draft.
 Do:
 - The session tells the operator it can end; after a draft, also
   that the draft is deleted.
 Don't:
-- The session doesn't start the next brief; the next brief starts
-  in a fresh session.
+- While the session holds a brief or draft, it never says it can
+  end: it names that work and its next step, and waits for go.
