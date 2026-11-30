@@ -71,6 +71,21 @@ Do:
 - The session starts one builder for each, and reads and commits
   each on its own.
 
+## The approach changes
+When: the operator changes an approach, and work on the old approach
+  exists in a brief or in the session.
+Do, in this order:
+1. The session stops the build.
+2. The session lists the pieces of the old approach. It marks each
+   piece keep or rebuild, with one line of reason.
+3. The session shows the list as Told decisions, as decisions.md says.
+   decisions.md gives some pieces to the operator. The session asks
+   the operator about those pieces.
+4. After the answers, the session writes the rebuild as steps. These
+   steps include rebuilds of built steps. Then the build continues.
+Don't:
+- Don't build the new approach before the session shows the list.
+
 ## A builder stops
 When: a builder meets a choice or a gap the step does not answer.
 Do:
