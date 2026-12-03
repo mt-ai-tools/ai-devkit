@@ -35,6 +35,8 @@ Do, in this order:
    as the brief-writer's file says.
 5. The session shows the operator each Told or Advisor decision made
    in the step, laid out as decisions.md says.
+6. Whenever the session names a step to the operator, it gives the
+   brief's step count too: "Step 8 of 17".
 Don't:
 - A builder doesn't commit.
 - The session doesn't send a builder more work after it reports:
