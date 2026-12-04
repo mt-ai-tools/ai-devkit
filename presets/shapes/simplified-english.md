@@ -30,6 +30,8 @@ Prose follows the writing rules of Simplified Technical English
 - Rewording keeps every condition, cause, time relation and figure:
   "while it was stopping" never becomes "stopped".
 - Steps whose order matters are numbered.
+- This binds new and changed prose only. Old prose changes only in a
+  sweep, where a judge checks every block.
 
 Layout serves a reader who takes the text in at a glance:
 
