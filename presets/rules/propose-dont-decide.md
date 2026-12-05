@@ -18,3 +18,6 @@ summary: The operator's choices are proposed, never decided; recommend one optio
   does.
 - When the clean home for something is a new module, package, or repo,
   propose it — never contort code into an existing one to avoid asking.
+- Asked for names, offer many at once, alike in shape and style to the
+  names the project already has, each with where it already names the
+  same kind of thing. Recommend one.
