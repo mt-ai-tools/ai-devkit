@@ -66,5 +66,10 @@ Do, by what it needs:
    operator names, the brief-writer writes it and adds it to the
    after list of each brief the yes names.
 2. Anything else: write a draft at the level it needs.
+
+Mid-sized work is not a brief: a shape or two to settle, or a few
+pieces across modules. The session settles its shapes with the
+operator, then builds it in pieces as small work. Only big work becomes
+a brief.
 Don't:
 - Don't write a brief without the operator's yes.
