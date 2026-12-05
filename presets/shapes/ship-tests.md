@@ -15,6 +15,8 @@ summary: Ship the tests with the change, not after it.
   neither a bare value nor a second copy of a fact; it is the assertion.
 - Values that are yours to change — screen copy, log text — are read from
   their one home: the test binds the wiring, not the words.
+- A test that reads a stylesheet's text proves no look. A visual change is
+  measured in a browser, on the drawn page.
 
 How much is enough:
 
