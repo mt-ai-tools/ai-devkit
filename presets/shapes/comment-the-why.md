@@ -21,13 +21,10 @@ summary: Comments explain why, not what — only where a reader would otherwise 
 - A warning against a change stays, even where the code seems to show
   it: an order that must hold, or a step that must not move.
 - A figure that explains why a value is what it is stays, even when
-  another place owns the figure: it is the why. A figure that only
-  describes how things stand today goes.
+  another place owns the figure: it is the why.
 - A comment sits directly above what it explains.
-- A comment or doc says only what holds where it sits; how another place
-  works is that place's to say, and it points there by role.
 - A fact another place owns is not copied, unless the reader needs it
-  here to see why. A pointer points at something that still exists.
+  here to see why.
 - A sentence that only says what the code plainly shows goes.
 - Comments merged into one keep each item's own reasons.
 - A comment is as long as its why needs, and no longer. No

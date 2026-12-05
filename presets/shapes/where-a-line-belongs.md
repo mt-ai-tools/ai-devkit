@@ -10,6 +10,10 @@ summary: Write a line of prose only where missing it would hurt, in the one home
   convention, README, comment, plan or memory — earns its place only if
   missing it would let someone break something or undo a settled
   choice. It is short and factual.
+- A line says only what holds where it sits. How another place works is
+  that place's to say: the line points there by role, and only at
+  something that still exists.
+- A line that only describes how things stand today goes.
 - A line checked only by watching an agent work is about behaviour: at
   any moment, a rule; how work moves and who decides, the workflow; one
   agent's own job, that agent's file.
