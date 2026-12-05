@@ -71,6 +71,9 @@ When: two or more steps need nothing from each other, change
   different files, and sit in modules that no test run rebuilds
   together.
 Do:
+- Where the steps need dependencies the operator approved, the
+  session adds them first, one at a time, then starts the builders.
+  Two installs at once overwrite each other's lock file.
 - The session starts one builder for each, and reads and commits
   each on its own.
 
