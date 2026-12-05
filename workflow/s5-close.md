@@ -69,12 +69,11 @@ Don't:
   point.
 
 ## Ending a session
-When: a brief is closed, or a draft taken as small work is
-  finished, and the organizer shows the session holds no other
-  brief or draft.
+When: a brief or draft is finished.
 Do:
-- The session tells the operator it can end; after a draft, also
-  that the draft is deleted.
-Don't:
-- While the session holds a brief or draft, it never says it can
-  end: it names that work and its next step, and waits for go.
+- Before it says it can end, the session lists every brief and draft
+  it started on or wrote since its first turn: how far each got
+  (written, taken, steps built of all, built) and in which session.
+- Where any is left unbuilt and taken by nobody else, the session
+  names it and its next step. The operator decides whether the
+  session builds it or ends.
