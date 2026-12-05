@@ -46,6 +46,8 @@ Do:
 Don't:
 - Don't ask the operator about a choice decisions.md leaves to the
   agents.
+- Don't ask about a case a settled answer already covers. Apply that
+  answer to every case it covers, and lay the results out as done.
 - Don't carry on into a brief's first step: approving a brief waits
   for the operator's go (s3-plan.md).
 
