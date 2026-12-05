@@ -40,6 +40,9 @@ Do:
 - Once every answer is written down, no question is open and every
   check is green, carry on and say so in one line: a go asked for
   then only keeps the session waiting.
+- A go given before a step's set time holds for that time. The session
+  waits for the time itself, then starts. It never asks for the go
+  again.
 Don't:
 - Don't ask the operator about a choice decisions.md leaves to the
   agents.
