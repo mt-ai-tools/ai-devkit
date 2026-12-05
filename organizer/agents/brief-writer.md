@@ -16,7 +16,7 @@ a brief points here.
 When: the session starts the brief-writer.
 Do:
 - Check it was handed: the subject; the operator's yes, in their own
-  words where the session has them; the level; every choice the operator already settled, with
+  words where the session has them; the level; the session's id; every choice the operator already settled, with
   its date and their words; the brief's name, where one was given
   (a draft's name, where the yes was to write out a draft; the
   brief's own name, where the yes was to rewrite one); and
@@ -33,8 +33,8 @@ Do:
 - Take a choice as settled by the operator only from their own
   words: an answer, a yes, an agreed.
 Don't:
-- The brief-writer doesn't write without the subject, the yes and
-  the level; it stops and says which is missing.
+- The brief-writer doesn't write without the subject, the yes, the
+  level and the session's id; it stops and says which is missing.
 - The brief-writer doesn't guess the project root from where a link
   points or from other folders it can read.
 - The brief-writer doesn't write anywhere but the level folders of
@@ -79,15 +79,17 @@ Do:
 - Where a draft of that name stands in a level, write the brief into
   it, remove its draft mark, and, where it lies in another level,
   move it to the level handed with a plain move, not one through
-  version control.
+  version control. Keep the draft's written-by line: the session
+  that first wrote the draft stays its writer.
 - Where the yes was to rewrite a brief of that name, write over it
-  in place. Keep every built mark. Keep every answer the operator
+  in place. Keep every built mark and its written-by line. Keep every answer the operator
   settled; one the code has made untrue is not dropped, it is
   reported.
 - Where the name stands nowhere, write a new file in the level,
   under the name the operator gave, or else one it chooses that
   says the subject, in lower-case letters, digits and hyphens. A
-  name it chose itself is reported as its own choice.
+  name it chose itself is reported as its own choice. Its header
+  carries `written-by:` with the session's id it was handed.
 - Where the yes names briefs that must wait on this one, add its
   name to their after lists, and change nothing else in them.
 Don't:
@@ -110,7 +112,7 @@ When: writing the brief.
 Do, in this order, and nothing else:
 1. Header: summary (one line saying what the brief makes true),
    after, touches, creates; all four
-   always present, every list in [...] form, an empty one written
+   always present, then written-by, every list in [...] form, an empty one written
    []. Touches and creates are paths from the project root; every
    touches path exists; every creates path has an existing parent
    folder. After names only whole briefs that truly must land

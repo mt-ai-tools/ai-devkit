@@ -56,31 +56,33 @@ is_titled_text() {
   [[ "$first" =~ ^#\ [^[:space:]] ]] && [[ "$first" != *[[:cntrl:]]* ]]
 }
 
-# A draft's file, from its summary and text: the summary and the draft mark,
-# nothing else in its header, then the text.
+# A draft's file, from its summary, its writer's session id and its text: the
+# summary, the draft mark and the writer, nothing else in its header, then the
+# text.
 format_draft() {
-  printf -- '---\nsummary: %s\n%s: %s\n---\n\n%s\n' "$1" "$DRAFT_FIELD" "$DRAFT_VALUE" "$2"
+  printf -- '---\nsummary: %s\n%s: %s\n%s: %s\n---\n\n%s\n' "$1" "$DRAFT_FIELD" "$DRAFT_VALUE" "$WRITER_FIELD" "$2" "$3"
 }
 
 # --- Writes.
 
 # Write a new draft by that name into that level, from what stdin hands in,
-# and print the path written.
+# written by that session, and print the path written.
 #
 # Refused, writing nothing, where the level is none of the kit's, the name is
-# no brief's name, the level folder is missing, the name already stands in any
+# no brief's name, the session is no session id, the level folder is missing, the name already stands in any
 # level or directly in the briefs folder, or what was handed in has no summary
 # the header can hold or no title. The level and the name are judged first,
 # before any path is built from them, so a value such as `../x` never reaches
-# the filesystem; stdin is read only once both are judged, so a refusal of
-# either never waits on it. A missing level folder is refused, never made:
+# the filesystem; stdin is read only once they and the session are judged, so
+# a refusal of any never waits on it. A missing level folder is refused, never made:
 # the levels are made by hand, and one made here from a typo would be a
 # folder the check then shows as no level. A name standing elsewhere is
 # refused, since by-name operations could not tell two files apart.
 write_draft() {
-  local plans="$1" level="$2" name="$3" levels input summary text file
+  local plans="$1" level="$2" name="$3" session="$4" levels input summary text file
   is_level_name "$level" || { refuse_bad_level_note "$level" "$(format_level_meanings)" >&2; return 1; }
   is_brief_name "$name" || { refuse_bad_name_note "$name" >&2; return 1; }
+  is_session_id "$session" || { refuse_bad_session_note "$session" >&2; return 1; }
   [ -d "$plans/$level" ] || { refuse_no_level_folder_note "$level" "$plans" >&2; return 1; }
   levels="$(list_brief_levels "$plans" "$name")"
   [ -z "$levels" ] || { refuse_draft_name_taken_note "$name" "${levels//$'\n'/, }" >&2; return 1; }
@@ -95,7 +97,7 @@ write_draft() {
   is_titled_text "$text" || { refuse_draft_no_title_note >&2; return 1; }
 
   file="$(brief_path "$plans" "$level" "$name")"
-  place_new_draft "$file" "$name" "$level" "$(format_draft "$summary" "$text")" || return 1
+  place_new_draft "$file" "$name" "$level" "$(format_draft "$summary" "$session" "$text")" || return 1
   printf '%s\n' "$file"
 }
 

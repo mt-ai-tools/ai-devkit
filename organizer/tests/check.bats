@@ -183,3 +183,17 @@ $(problem_path_outside_note out creates a/../b)"
   [ "$status" -eq 1 ]
   [ "$output" = "$(problem_name_in_levels_note twice "p1-critical, p4-optional")" ]
 }
+
+@test "a written-by is judged as a session id where present, and may be missing" {
+  brief p2-required by-one "By one." "[]" "[aidk-plans]" "[]" session-1
+  draft p4-optional item-by-one "By one." session-1
+  brief p2-required unsigned "Unsigned." "[]" "[aidk-plans]" "[]"
+  run organizer check
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  brief p2-required bad-writer "Bad." "[]" "[aidk-plans]" "[]" "two words"
+  draft p4-optional bad-item "Bad." "../x"
+  run organizer check
+  [ "$status" -eq 1 ]
+  [ "$output" = "$(problem_bad_writer_note bad-item ../x)"$'\n'"$(problem_bad_writer_note bad-writer "two words")" ]
+}

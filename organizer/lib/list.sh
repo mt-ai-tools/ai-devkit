@@ -35,7 +35,7 @@ SESSION_SHOWN_LENGTH=8
 # since what it waits on is read from the briefs alone.
 format_list() {
   local problems="$1" rows="$2" marks="$3" now="$4" marks_unknown="${5:-}"
-  local broken subject text brief session since name summary after touches creates draft level items
+  local broken subject text brief session since name summary after touches creates draft writer level items
   local ready=() waiting=() taken=() places_lines="" same="" opened="" unwritten
   local -A held_by since_of age_of summary_of after_of level_of
   broken="$(cut -d "$HEADER_US" -f 1 <<<"$problems" | paste -sd, -)"
@@ -46,7 +46,7 @@ format_list() {
     since_of[$brief]="$since"
   done <<<"$marks"
 
-  while IFS="$HEADER_US" read -r name summary after touches creates draft level; do
+  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
     [ -n "$name" ] || continue
     has_list_item "$broken" "$name" && continue
     if is_draft_value "$draft"; then
@@ -126,9 +126,9 @@ format_list() {
 # whenever the next work is asked for, and every draft named would bury what
 # can be started now. The drafts command lists them all.
 format_unwritten() {
-  local rows="$1" level name summary after touches creates draft at names named=""
+  local rows="$1" level name summary after touches creates draft writer at names named=""
   local -A count_of names_of
-  while IFS="$HEADER_US" read -r name summary after touches creates draft at; do
+  while IFS="$HEADER_US" read -r name summary after touches creates draft writer at; do
     [ -n "$name" ] || continue
     count_of[$at]="$((${count_of[$at]:-0} + 1))"
     names_of[$at]+="${names_of[$at]:+, }$name"

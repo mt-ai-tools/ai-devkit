@@ -1,8 +1,8 @@
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the briefs' rows and finding a brief by name: a row for
-# every file in every level and every file in none, each carrying its level
-# and its draft mark; a name found in exactly one level, never in none or in
+# every file in every level and every file in none, each carrying its level,
+# its draft mark and its writer; a name found in exactly one level, never in none or in
 # two.
 
 load project
@@ -13,16 +13,16 @@ setup() {
   us="$HEADER_US"
 }
 
-@test "every row carries its level and its draft mark, in name order" {
+@test "every row carries its level, its draft mark and its writer, in name order" {
   brief p3-conditional when-ready "When." "[]" "[aidk-plans]" "[]"
-  draft p3-conditional an-item "Item."
+  draft p3-conditional an-item "Item." session-1
   printf -- '---\nsummary: Flat.\n---\n' >"$plans/flat.md"
   printf '# About the briefs\n' >"$plans/p2-required/README.md"
   run list_brief_rows "$plans"
   [ "$status" -eq 0 ]
-  expected="an-item${us}Item.${us}${us}${us}${us}true${us}p3-conditional
-flat${us}Flat.${us}${us}${us}${us}${us}
-when-ready${us}When.${us}[]${us}[aidk-plans]${us}[]${us}${us}p3-conditional"
+  expected="an-item${us}Item.${us}${us}${us}${us}true${us}session-1${us}p3-conditional
+flat${us}Flat.${us}${us}${us}${us}${us}${us}
+when-ready${us}When.${us}[]${us}[aidk-plans]${us}[]${us}${us}${us}p3-conditional"
   [ "$output" = "$expected" ]
 }
 

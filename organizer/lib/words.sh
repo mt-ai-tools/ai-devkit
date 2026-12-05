@@ -34,6 +34,10 @@ problem_folded_summary_note() {
   printf '%s: the summary is not written on its own line.\n' "$1"
 }
 
+problem_bad_writer_note() {
+  printf '%s: written-by holds "%s", which is not a session id (letters, digits and hyphens).\n' "$1" "$2"
+}
+
 problem_not_a_list_note() {
   printf '%s: %s is not a list in [...] form.\n' "$1" "$2"
 }
@@ -77,7 +81,7 @@ problem_marks_unreadable_note() {
 # --- Refusals: the operation stops and changes nothing.
 
 refuse_usage_note() {
-  printf 'Usage: list | check | drafts [<level>] | draft <level> <name> (the summary on the first line of stdin, then the text, opening with its "# " title line) | take <brief> <session> | free <session> | held <session> | taken [<path>...] | free-brief <brief> | done <brief> | wait <brief> <on> | waits <brief>\n'
+  printf 'Usage: list | check | drafts [<level>] | draft <level> <name> <session> (the summary on the first line of stdin, then the text, opening with its "# " title line) | take <brief> <session> | free <session> | held <session> | taken [<path>...] | left <session> | free-brief <brief> | done <brief> | wait <brief> <on> | waits <brief>\n'
 }
 
 refuse_wait_self_note() {
@@ -118,6 +122,14 @@ refuse_held_unreadable_note() {
 
 refuse_taken_mark_unreadable_note() {
   printf 'The taken mark for %s cannot be read, so who holds it, and where they work, cannot be told; free it.\n' "$1"
+}
+
+refuse_left_mark_unreadable_note() {
+  printf 'The taken mark for %s cannot be read, so what a session leaves behind cannot be told; free it.\n' "$1"
+}
+
+refuse_left_writer_unreadable_note() {
+  printf '%s: its written-by cannot be read, so what a session leaves behind cannot be told.\n' "$1"
 }
 
 refuse_places_unreadable_note() {
@@ -247,6 +259,14 @@ drafts_problems_note() {
 drafts_line() {
   printf -- '- %s [%s] — %s\n' "$1" "$2" "$3"
 }
+
+# --- What a session leaves behind: where each brief or draft stands.
+
+left_taken_words() { printf 'taken by %s' "$1"; }
+left_draft_at_words() { printf 'draft at %s' "$1"; }
+left_brief_at_words() { printf 'brief at %s' "$1"; }
+left_draft_in_no_level_words() { printf 'draft in no level'; }
+left_brief_in_no_level_words() { printf 'brief in no level'; }
 
 # --- The skill's hook. The notes go to the model, which never sees what the
 # hook showed the user, so each says what was shown rather than repeating it.

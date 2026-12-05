@@ -21,6 +21,11 @@ BRIEF_FIELDS=(summary after touches creates)
 DRAFT_FIELD="draft"
 DRAFT_VALUE="true"
 
+# The header field naming the session that first wrote a brief or draft, so a
+# session can list what it leaves behind. Optional: a file written before the
+# field came in lacks it, and lacking it is no problem.
+WRITER_FIELD="written-by"
+
 # --- Transforms.
 
 # A brief's file, from the briefs folder, its level and its name; directly in
@@ -93,7 +98,7 @@ list_brief_entries() {
 }
 
 # Every brief and draft, one row each, in name order:
-# "<name><US><summary><US><after><US><touches><US><creates><US><draft><US><level>",
+# "<name><US><summary><US><after><US><touches><US><creates><US><draft><US><written-by><US><level>",
 # every header value as its header wrote it, the level that of the folder it
 # lies in and empty for one lying directly in the briefs folder. Those in no
 # level are rows too: the check shows them, and a brief waiting on one still
@@ -108,7 +113,7 @@ list_brief_rows() {
   entries="$(list_brief_entries "$plans")" || return 1
   while IFS="$HEADER_US" read -r level f; do
     [ -n "$f" ] || continue
-    rows+="$(basename "$f" .md)$HEADER_US$(read_header_fields "$f" "${BRIEF_FIELDS[@]}" "$DRAFT_FIELD")$HEADER_US$level"$'\n'
+    rows+="$(basename "$f" .md)$HEADER_US$(read_header_fields "$f" "${BRIEF_FIELDS[@]}" "$DRAFT_FIELD" "$WRITER_FIELD")$HEADER_US$level"$'\n'
   done <<<"$entries"
   printf '%s' "$rows" | LC_ALL=C sort -s -t "$HEADER_US" -k1,1
 }

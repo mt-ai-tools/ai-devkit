@@ -40,7 +40,7 @@ find_header_line() {
 # as it stood. A draft brief is never a waiter: its after list is not judged,
 # and one it does not hold must not refuse the finish.
 finish_brief() {
-  local plans="$1" marks="$2" brief="$3" file rows name summary after touches creates draft level items line hidden
+  local plans="$1" marks="$2" brief="$3" file rows name summary after touches creates draft writer level items line hidden
   local waiters=() hiddens=() i
   refuse_unknown_brief "$plans" "$brief" || return 1
   # Asked before anything changes: a finish that could not free the mark after
@@ -49,7 +49,7 @@ finish_brief() {
   file="$(find_brief_file "$plans" "$brief")"
   rows="$(list_brief_rows "$plans")" || return 1
 
-  while IFS="$HEADER_US" read -r name summary after touches creates draft level; do
+  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
     [ -n "$name" ] && [ "$name" != "$brief" ] || continue
     ! is_draft_value "$draft" || continue
     if ! items="$(parse_flow_list "$after")"; then

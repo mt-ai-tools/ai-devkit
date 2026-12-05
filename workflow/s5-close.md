@@ -72,8 +72,8 @@ Don't:
 When: a brief or draft is finished.
 Do:
 - Before it says it can end, the session lists every brief and draft
-  it started on or wrote since its first turn: how far each got
-  (written, taken, steps built of all, built) and in which session.
+  it leaves behind, from the organizer's left command: how far each
+  got (written, taken, steps built of all) and in which session.
 - Where any is left unbuilt and taken by nobody else, the session
   names it and its next step. The operator decides whether the
   session builds it or ends.

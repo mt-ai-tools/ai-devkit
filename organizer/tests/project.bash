@@ -31,19 +31,25 @@ organizer() {
 }
 
 # A brief in one of the briefs folder's levels: level, name, summary, after,
-# touches, creates, each list written as the header holds it. The level
-# folder is made where it is missing.
+# touches, creates, each list written as the header holds it, and, where
+# given, the session that wrote it. The level folder is made where it is
+# missing.
 brief() {
+  local writer=""
+  [ -z "${7:-}" ] || writer="written-by: $7"$'\n'
   mkdir -p "$plans/$1"
-  printf -- '---\nsummary: %s\nafter: %s\ntouches: %s\ncreates: %s\n---\n\n# %s\n\nBody.\n' \
-    "$3" "$4" "$5" "$6" "$2" >"$plans/$1/$2.md"
+  printf -- '---\nsummary: %s\nafter: %s\ntouches: %s\ncreates: %s\n%s---\n\n# %s\n\nBody.\n' \
+    "$3" "$4" "$5" "$6" "$writer" "$2" >"$plans/$1/$2.md"
 }
 
-# A draft in one of the levels: level, name, summary; nothing in its header
-# but the summary and the mark.
+# A draft in one of the levels: level, name, summary, and, where given, the
+# session that wrote it; nothing else in its header but the mark.
 draft() {
+  local writer=""
+  [ -z "${4:-}" ] || writer="written-by: $4"$'\n'
   mkdir -p "$plans/$1"
-  printf -- '---\nsummary: %s\ndraft: true\n---\n\n# %s\n\nThe item.\n' "$3" "$2" >"$plans/$1/$2.md"
+  printf -- '---\nsummary: %s\ndraft: true\n%s---\n\n# %s\n\nThe item.\n' \
+    "$3" "$writer" "$2" >"$plans/$1/$2.md"
 }
 
 # A mark: brief, session, since.

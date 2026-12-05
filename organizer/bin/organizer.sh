@@ -7,10 +7,11 @@
 #                             and how many drafts each draft level holds
 #   check                     the check's problems alone
 #   drafts [<level>]          every draft, or one level's, one line each
-#   draft <level> <name>      write a new draft into a level, printing the
-#                             path it wrote; stdin hands in the summary on its
-#                             first line, then the draft's text, opening with
-#                             its "# " title line
+#   draft <level> <name> <session>
+#                             write a new draft into a level, written by a
+#                             session, printing the path it wrote; stdin hands
+#                             in the summary on its first line, then the
+#                             draft's text, opening with its "# " title line
 #   take <brief> <session>    mark a ready brief, or a draft, taken by a
 #                             session
 #   free <session>            free every brief a session holds
@@ -19,6 +20,8 @@
 #   taken [<path>...]         the briefs sessions hold, one
 #                             "<brief><TAB><session>" line each; given paths,
 #                             only those working where any of them lies
+#   left <session>            the briefs and drafts a session wrote or holds,
+#                             one "<name><TAB><where it stands>" line each
 #   free-brief <brief>        free one brief, whoever holds it
 #   done <brief>              finish a brief, printing every path it changed
 #   wait <brief> <on>         write into a brief that it waits on another,
@@ -46,6 +49,7 @@ tool_root="$(cd "$here/.." && pwd)"
 . "$tool_root/lib/draft.sh"
 . "$tool_root/lib/done.sh"
 . "$tool_root/lib/taken.sh"
+. "$tool_root/lib/left.sh"
 . "$tool_root/lib/wait.sh"
 
 usage() {
@@ -93,8 +97,8 @@ case "$command" in
     list_drafts "$plans" "$root" "$marks" "$@"
     ;;
   draft)
-    [ "$#" -eq 2 ] || usage
-    write_draft "$plans" "$1" "$2"
+    [ "$#" -eq 3 ] || usage
+    write_draft "$plans" "$1" "$2" "$3"
     ;;
   take)
     [ "$#" -eq 2 ] || usage
@@ -114,6 +118,10 @@ case "$command" in
     ;;
   taken)
     list_taken_briefs "$plans" "$marks" "$@"
+    ;;
+  left)
+    [ "$#" -eq 1 ] || usage
+    list_left_briefs "$plans" "$marks" "$1"
     ;;
   free-brief)
     [ "$#" -eq 1 ] || usage
