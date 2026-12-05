@@ -67,8 +67,9 @@ Do:
   says so to the operator.
 
 ## Building steps side by side
-When: two or more steps need nothing from each other and change
-  different files.
+When: two or more steps need nothing from each other, change
+  different files, and sit in modules that no test run rebuilds
+  together.
 Do:
 - The session starts one builder for each, and reads and commits
   each on its own.
