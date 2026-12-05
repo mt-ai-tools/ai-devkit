@@ -10,7 +10,7 @@ Do, check that:
 - Leaner: all of it is needed.
 - Tested: it passes the test in propose-dont-decide.
 - Lasting: it is not a cheap way that costs more later.
-- Checked: every claim is verified in the code.
+- Checked: every claim is verified in the code, and a claim about cost or speed on past sessions' transcripts, never by trying it on future work.
 - Rules: it keeps every rule, shape and convention.
 - Standard: it is the industry's established way, and the way the code already solves the like elsewhere.
 
