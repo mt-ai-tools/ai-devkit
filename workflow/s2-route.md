@@ -48,6 +48,8 @@ Don't:
   agents.
 - Don't ask about a case a settled answer already covers. Apply that
   answer to every case it covers, and lay the results out as done.
+- An option that would be the operator's makes the choice theirs only
+  when the session picks that option.
 - Don't carry on into a brief's first step: approving a brief waits
   for the operator's go (s3-plan.md).
 
