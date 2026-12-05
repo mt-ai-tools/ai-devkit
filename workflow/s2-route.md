@@ -29,6 +29,8 @@ Do:
   could go wrong; the recommended one, and why. Never point back to a
   brief, a decision number or an earlier message: the operator reads
   only this message.
+- Each question carries a number (Q1, Q2) to answer by. A message that
+  leaves a question open ends with it, whole.
 - A change to written text shows its current words beside the
   proposed, item by item; an approval covers only what was shown.
 - Give the full reasoning when the operator asks "why?".
