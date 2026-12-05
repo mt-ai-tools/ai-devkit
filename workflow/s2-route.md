@@ -69,7 +69,10 @@ Do, by what it needs:
    current brief must wait on it; on yes, at the level the
    operator names, the brief-writer writes it and adds it to the
    after list of each brief the yes names.
-2. Anything else: write a draft at the level it needs.
+2. Anything else: tell the operator how big the work is and about how
+   much it changes, and ask: write it down for later, or build it now?
+   On later, write a draft at the level it needs. On now, build it here,
+   as step 1 says where it is big.
 
 Mid-sized work is not a brief: a shape or two to settle, or a few
 pieces across modules. The session settles its shapes with the
