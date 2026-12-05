@@ -33,6 +33,9 @@ Do:
   leaves a question open ends with it, whole.
 - A change to written text shows its current words beside the
   proposed, item by item; an approval covers only what was shown.
+- A list shown again after the operator's answers keeps its order. An
+  unchanged item stays in its place, marked "stays". A file path is
+  never the showing: the words are.
 - Give the full reasoning when the operator asks "why?".
 - Once every answer is written down, no question is open and every
   check is green, carry on and say so in one line: a go asked for
