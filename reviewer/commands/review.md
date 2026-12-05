@@ -190,3 +190,8 @@ Run a review.
     it stopped. Group it by the rule or entry that raised each, and name each
     fix's commit. Write the close into the run's notes beside the queue: a
     report only spoken is a report gone by morning.
+
+15. Where the review wrote drafts, lay them out after the close: how many,
+    and for each how big the work is and how urgent, by its level. The
+    operator decides whether the session builds them now or the next review
+    starts.
