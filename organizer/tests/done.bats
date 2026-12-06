@@ -111,8 +111,7 @@ setup() {
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }
 
-# regression: a waiter's after list read again as no list was taken as empty,
-# and the waiter was rewritten waiting on nothing.
+# regression: an after list that stopped being a list was rewritten as empty.
 @test "a waiter whose after list stops being one after the listing refuses the finish, and nothing changes" {
   . "$lib/done.sh"
   listed="$(list_brief_rows "$plans")"

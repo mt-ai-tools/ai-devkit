@@ -215,8 +215,7 @@ $(problem_path_outside_note out creates a/../b)"
   [ "$output" = "$(problem_bad_writer_note bad-item ../x)"$'\n'"$(problem_bad_writer_note bad-writer "two words")" ]
 }
 
-# regression: a part of the check that failed was left out unseen, and a folder
-# holding a cycle passed as clean.
+# regression: a failed part of the check went unseen; a cycle passed as clean.
 @test "a part of the check that fails refuses the check, never passes the folder" {
   brief p2-required a "A." "[b]" "[aidk-plans]" "[]"
   brief p2-required b "B." "[a]" "[aidk-plans]" "[]"

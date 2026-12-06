@@ -160,8 +160,7 @@ setup() {
   [ "$stderr" = "$(refuse_awaited_missing_note stranded twice)" ]
 }
 
-# regression: the cycle search was read inside an argument, so a search that
-# failed read as no cycle, and a wait closing one was written.
+# regression: a failed cycle search read as none; a wait closing one was made.
 @test "a cycle search that fails refuses the wait, and nothing changes" {
   cp -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
   # An awk that fails where it splits its input on a separator, as the cycle
