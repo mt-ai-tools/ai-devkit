@@ -17,6 +17,9 @@ itself.
 - Split early rather than late. An early split is paid once and in the open;
   a late one is paid in copies.
 - "They are always used together" is a reason to compose them, not to ship them as one.
+- A piece that joins two kinds is two pieces. Its general part sits with
+  the kind it makes. The assembly sits in the lowest module that sees every
+  part it joins.
 - A block may know the layers beneath it and nothing of those above — not
   their names, not where they sit, not the system it is part of.
 - A block may declare what it *needs* — as a contract it accepts, not a place it expects to find one.
