@@ -26,5 +26,4 @@ Do, in this order:
 1. Blocks the current work: handle it first.
 2. Holds choices for the operator (decisions.md): ask them, now or
    when the command in hand says.
-3. Small: fix it now. Bigger: write it down.
-4. Route it by s2-route.md.
+3. Small: fix it now. Bigger: route it by s2-route.md.
