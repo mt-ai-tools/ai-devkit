@@ -64,16 +64,3 @@ when-ready${us}When.${us}[]${us}[aidk-plans]${us}[]${us}${us}${us}p3-conditional
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
-
-@test "a brief's steps are read from its Steps section alone, and a file that cannot be read is refused, never read as having none" {
-  brief p2-required stepped "Stepped." "[]" "[aidk-plans]" "[]"
-  printf '\n## Steps\n\n1. The step.\n\n## After\n\nNot a step.\n' >>"$plans/p2-required/stepped.md"
-  run --separate-stderr read_steps_section "$plans/p2-required/stepped.md"
-  [ "$status" -eq 0 ]
-  [ "$output" = $'\n1. The step.' ]
-  chmod 000 "$plans/p2-required/stepped.md"
-  run --separate-stderr read_steps_section "$plans/p2-required/stepped.md"
-  chmod u+rw "$plans/p2-required/stepped.md"
-  [ "$status" -ne 0 ]
-  [ -z "$output" ]
-}

@@ -6,6 +6,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/header.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/names.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/briefs.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/steps.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/marks.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/words.sh"
 
