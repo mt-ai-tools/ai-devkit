@@ -7,6 +7,7 @@ load project
 
 setup() {
   setup_project
+  . "$lib/../../lib/readers/header.sh"
   place aidk-plans
   place monoframe
 }
@@ -58,6 +59,11 @@ $(problem_missing_field_note thin creates)"
     [ -z "$output" ]
     [ "$stderr" = "$(refuse_row_unreadable_note split)" ]
   done
+}
+
+@test "the separator's refusal names the separator by its code" {
+  code="$(printf '0x%02X' "'$HEADER_US")"
+  [[ "$(refuse_row_unreadable_note split)" == *"(the control character $code)"* ]]
 }
 
 @test "an after name with no brief behind it is an error, never read as done" {

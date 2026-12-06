@@ -184,8 +184,10 @@ refuse_header_unreadable_note() {
   printf '%s: its after list cannot be read, so no brief was changed.\n' "$1"
 }
 
+# The character is HEADER_US, named by its code; the caller has loaded the
+# header reader that sets it.
 refuse_row_unreadable_note() {
-  printf '%s: a header value holds a character the organizer cannot read (the control character 0x1F), so the briefs cannot be read until it is taken out.\n' "$1"
+  printf '%s: a header value holds a character the organizer cannot read (the control character %s), so the briefs cannot be read until it is taken out.\n' "$1" "$(printf '0x%02X' "'$HEADER_US")"
 }
 
 # --- Refusals of a new draft: nothing is written.

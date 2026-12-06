@@ -38,13 +38,13 @@ BRIEF_ROW_FIELDS=(name "${BRIEF_FIELDS[@]}" "$DRAFT_FIELD" "$WRITER_FIELD" level
 # One of list_brief_rows' rows, split into the associative array named, keyed
 # by the fields of BRIEF_ROW_FIELDS; the caller declares the array with
 # `local -A`. A row whose separators do not count one field each is refused
-# with a non-zero status and the array left empty, never read shifted: rows
-# are written in one place, so only a header value holding the separator
-# itself can make one. The refusal's note is said here, on stderr, naming the
-# brief by the row's first field, which is the file's name and so splits off
-# even then; no caller says it, so none can forget it. Read drops an empty
-# last field, as a row in no level ends in, so a value missing past the end
-# reads empty.
+# with a non-zero status and the array left empty. Such a row is never read
+# shifted. Rows are written in one place, so only a header value holding the
+# separator itself can make such a row. The refusal's note is said here, on
+# stderr, naming the brief by the row's first field. That field is the file's
+# name, so it splits off even then. No caller says the note, so none can
+# forget it. Read drops an empty last field, as a row in no level ends in, so
+# a value missing past the end reads empty.
 parse_brief_row() {
   local _row="$1" _seps="${1//[^$HEADER_US]/}" _i _values=()
   local -n _brief_row="$2"
@@ -154,10 +154,11 @@ list_brief_entries() {
 }
 
 # Every brief and draft, one row each, in name order, its fields those of
-# BRIEF_ROW_FIELDS in that order, parted by HEADER_US: every header value as its header wrote it, the level that of the folder it
-# lies in and empty for one lying directly in the briefs folder. Those in no
-# level are rows too: the check shows them, and a brief waiting on one still
-# finds it rather than being told of a brief gone. The name is the file's, as
+# BRIEF_ROW_FIELDS in that order, parted by HEADER_US. Every header value
+# stands as its header wrote it. The level is that of the folder it lies in,
+# and empty for one lying directly in the briefs folder. Those in no level
+# are rows too: the check shows them, and a brief waiting on one still finds
+# it rather than being told of a brief gone. The name is the file's, as
 # found, and is judged by the check rather than skipped: a brief nobody can
 # address by name is a problem to show, not a file to ignore. One name in two
 # places is two rows, in the order the entries came, for the check to show.
