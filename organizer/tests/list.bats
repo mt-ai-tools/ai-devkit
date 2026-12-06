@@ -312,7 +312,7 @@ $(list_unwritten_count_line p5-delayed 0)"
   [ "$output" = "$expected" ]
 }
 
-# regression: unreadable problem brief names went unseen; a bad draft showed.
+# regression: problem brief names read through a pipe whose failure went unseen.
 @test "the problems' brief names that cannot be read refuse the list and the drafts, showing nothing" {
   brief p2-required ready-one "Ready." "[]" "[aidk-plans]" "[]"
   draft p3-conditional good-draft "Good."
@@ -334,7 +334,7 @@ EOF
   [ "$stderr" = "$(refuse_drafts_unfinished_note)" ]
 }
 
-# regression: a failed level sort went unseen; the list showed nothing, passing.
+# regression: level order read from a substitution whose failure went unseen.
 @test "rows that cannot be put in level order refuse the list and the drafts, showing nothing" {
   brief p2-required ready-one "Ready." "[]" "[aidk-plans]" "[]"
   draft p3-conditional good-draft "Good."
