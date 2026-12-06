@@ -117,18 +117,22 @@ list_mark_rows() {
 }
 
 # Every mark's holder, put into the associative array named third, keyed by
-# brief. Refused with the given note, said on stderr with the brief's name,
-# where a holder cannot be read: whoever asks would read a brief left out as
-# one nobody holds. Taken and left read the marks this one way and differ only
-# in the words of that refusal, so the note is theirs to pass.
+# brief, and its since into the one named fourth where one is named. A since
+# is given as it stands, read or not: what an unreadable one means is the
+# asker's to say. Refused with the given note, said on stderr with the brief's
+# name, where a holder cannot be read: whoever asks would read a brief left
+# out as one nobody holds. The note is passed in because the refusal answers
+# whoever asked, in words about what it asked for.
 list_mark_holders() {
   local dir="$1" unreadable_note="$2" mark_rows mark_brief mark_held mark_since
-  local -n holders="$3"
+  local -A unwanted_sinces=()
+  local -n holders="$3" sinces="${4:-unwanted_sinces}"
   mark_rows="$(list_mark_rows "$dir")" || return 1
   while IFS="$HEADER_US" read -r mark_brief mark_held mark_since; do
     [ -n "$mark_brief" ] || continue
     is_session_id "$mark_held" || { "$unreadable_note" "$mark_brief" >&2; return 1; }
     holders[$mark_brief]="$mark_held"
+    sinces[$mark_brief]="$mark_since"
   done <<<"$mark_rows"
 }
 
@@ -142,16 +146,17 @@ list_mark_holders() {
 # its since unreadable on a mark this session holds. Answering "none" then
 # would tell a session holding a brief that it holds nothing.
 list_held_briefs() {
-  local dir="$1" session="$2" now="$3" rows brief held since age lines=""
+  local dir="$1" session="$2" now="$3" briefs brief age lines=""
+  local -A held_by since_of
   is_session_id "$session" || { refuse_bad_session_note "$session" >&2; return 1; }
-  rows="$(list_mark_rows "$dir")" || return 1
-  while IFS="$HEADER_US" read -r brief held since; do
-    [ -n "$brief" ] || continue
-    is_session_id "$held" || { refuse_held_unreadable_note "$brief" >&2; return 1; }
-    [ "$held" = "$session" ] || continue
-    age="$(format_age "$since" "$now")" || { refuse_held_unreadable_note "$brief" >&2; return 1; }
+  list_mark_holders "$dir" refuse_held_unreadable_note held_by since_of || return 1
+  # An associative array keeps no order, so the names are put back in order.
+  briefs="$(printf '%s\n' "${!held_by[@]}" | LC_ALL=C sort)"
+  while IFS= read -r brief; do
+    [ -n "$brief" ] && [ "${held_by[$brief]}" = "$session" ] || continue
+    age="$(format_age "${since_of[$brief]}" "$now")" || { refuse_held_unreadable_note "$brief" >&2; return 1; }
     lines+="$brief"$'\t'"$age"$'\n'
-  done <<<"$rows"
+  done <<<"$briefs"
   printf '%s' "$lines"
 }
 
