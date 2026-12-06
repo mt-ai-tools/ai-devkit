@@ -146,6 +146,16 @@ EOF
   [ "$stderr" = "$(refuse_left_writer_unreadable_note unreadable)" ]
 }
 
+# regression: an unreadable brief was refused as holding a control character
+@test "a brief whose file cannot be read is refused, naming it" {
+  chmod 000 "$plans/p2-required/mine.md"
+  run --separate-stderr organizer left session-1
+  chmod u+rw "$plans/p2-required/mine.md"
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *"$(refuse_brief_unreadable_note mine)" ]]
+}
+
 @test "a marks folder that cannot be read is refused with the reason" {
   mkdir -p "$marks"
   chmod 000 "$marks"

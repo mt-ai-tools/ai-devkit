@@ -190,6 +190,10 @@ refuse_row_unreadable_note() {
   printf '%s: a header value holds a character the organizer cannot read (the control character %s), so the briefs cannot be read until it is taken out.\n' "$1" "$(printf '0x%02X' "'$HEADER_US")"
 }
 
+refuse_brief_unreadable_note() {
+  printf '%s: its file cannot be read, so the briefs cannot be listed.\n' "$1"
+}
+
 # --- Refusals of a new draft: nothing is written.
 
 refuse_no_level_folder_note() {

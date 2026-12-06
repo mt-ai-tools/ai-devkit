@@ -162,14 +162,22 @@ list_brief_entries() {
 # found, and is judged by the check rather than skipped: a brief nobody can
 # address by name is a problem to show, not a file to ignore. One name in two
 # places is two rows, in the order the entries came, for the check to show.
-# Every caller takes the rows into a variable and lets a failure end it, as
-# the entries are taken here.
+# A brief file that cannot be read is refused, naming it, on stderr with a
+# non-zero status and nothing on stdout: its row would be no row, and read as
+# one it would be refused for a reason it does not have. Its header is taken
+# into a variable first for that reason: read inside the row, its failure
+# would go unseen. Every caller takes the rows into a variable and lets a
+# failure end it, as the entries are taken here.
 list_brief_rows() {
-  local plans="$1" entries level f rows=""
+  local plans="$1" entries level f header rows=""
   entries="$(list_brief_entries "$plans")" || return 1
   while IFS="$HEADER_US" read -r level f; do
     [ -n "$f" ] || continue
-    rows+="$(basename "$f" .md)$HEADER_US$(read_header_fields "$f" "${BRIEF_ROW_FIELDS[@]:1:${#BRIEF_ROW_FIELDS[@]}-2}")$HEADER_US$level"$'\n'
+    if ! header="$(read_header_fields "$f" "${BRIEF_ROW_FIELDS[@]:1:${#BRIEF_ROW_FIELDS[@]}-2}")"; then
+      refuse_brief_unreadable_note "$(basename "$f" .md)" >&2
+      return 1
+    fi
+    rows+="$(basename "$f" .md)$HEADER_US$header$HEADER_US$level"$'\n'
   done <<<"$entries"
   printf '%s' "$rows" | LC_ALL=C sort -s -t "$HEADER_US" -k1,1
 }
