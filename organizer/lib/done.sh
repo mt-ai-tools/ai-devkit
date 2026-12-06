@@ -31,9 +31,10 @@ find_header_line() {
 # --- Writes.
 
 # Finish a brief. Every other brief's after list is read first, and one that
-# cannot be read refuses the whole finish before anything changes: whether it
-# names the brief cannot be told, and a half-made finish would leave a name
-# behind that the check then reports as missing. Each waiter is rewritten
+# cannot be read, or whose file cannot be, refuses the whole finish before
+# anything changes: whether it names the brief cannot be told, and a
+# half-made finish would leave a name behind that the check then reports as
+# missing. Each waiter is rewritten
 # where it lies, whatever its level, or in no level, since the name it waits
 # on is gone wherever it is read: written whole to a hidden copy beside it
 # and moved into place, its after line rewritten and every other byte copied
@@ -66,7 +67,14 @@ finish_brief() {
 
   for i in "${!waiters[@]}"; do
     line="$(find_header_line "${waiters[$i]}" after)"
-    after="$(read_header_fields "${waiters[$i]}" after)"
+    # Read once already by the listing, and again here: a file that stopped
+    # being readable since is refused, naming it, every hidden copy made so
+    # far removed first.
+    if ! after="$(read_header_fields "${waiters[$i]}" after)"; then
+      rm -f "${hiddens[@]}"
+      refuse_header_unreadable_note "$(basename "${waiters[$i]}" .md)" >&2
+      return 1
+    fi
     items="$(without_list_item "$(parse_flow_list "$after")" "$brief")"
     hidden="$(dirname "${waiters[$i]}")/.$(basename "${waiters[$i]}" .md).done.$$"
     hiddens+=("$hidden")

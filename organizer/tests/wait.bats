@@ -105,6 +105,23 @@ setup() {
   [ -z "$(find "$plans" -name '.*' -type f)" ]
 }
 
+@test "a brief whose file cannot be read is refused by wait and by waits, and nothing changes" {
+  cp "$plans/p2-required/one-reporter.md" "$BATS_TEST_TMPDIR/one-reporter-before"
+  chmod 000 "$plans/p2-required/one-reporter.md"
+  run --separate-stderr organizer wait one-reporter file-trash
+  local wait_status="$status" wait_output="$output" wait_stderr="$stderr"
+  run --separate-stderr organizer waits one-reporter
+  chmod u+rw "$plans/p2-required/one-reporter.md"
+  [ "$wait_status" -eq 1 ]
+  [ -z "$wait_output" ]
+  [[ "$wait_stderr" == *"$(refuse_header_unreadable_note one-reporter)" ]]
+  cmp "$plans/p2-required/one-reporter.md" "$BATS_TEST_TMPDIR/one-reporter-before"
+  [ -z "$(find "$plans" -name '.*' -type f)" ]
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *"$(refuse_header_unreadable_note one-reporter)" ]]
+}
+
 @test "waits never reads a name that is no brief as over: it is refused" {
   brief p2-required stranded "Stranded." "[gone-brief]" "[aidk-plans]" "[]"
   run --separate-stderr organizer waits stranded

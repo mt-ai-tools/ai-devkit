@@ -92,3 +92,21 @@ setup() {
   [ "$stderr" = "$(refuse_header_unreadable_note broken)" ]
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }
+
+# The listing reads every brief before a waiter is rewritten, and refuses one
+# whose file cannot be read, so a waiter's own read is reached only by a file
+# that stops being readable after the listing. The listing here hands back the
+# rows it read while the file still could be, and the waiter read later fails.
+@test "a waiter whose file stops being readable after the listing refuses the finish, leaving no hidden copy" {
+  . "$lib/done.sh"
+  listed="$(list_brief_rows "$plans")"
+  list_brief_rows() { printf '%s' "$listed"; }
+  cp -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
+  chmod 000 "$plans/p2-required/users-going.md"
+  run --separate-stderr finish_brief "$plans" "$marks" media-bucket
+  chmod u+rw "$plans/p2-required/users-going.md"
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *"$(refuse_header_unreadable_note users-going)" ]]
+  diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
+}

@@ -35,15 +35,19 @@ with_after_row() {
 
 # The briefs a brief waits on, one a line, in the order its after list names
 # them; nothing where it waits on none. Refused, with nothing printed, where
-# the brief is unknown, its after list cannot be read, or the list names a
-# brief no one level holds: whoever asks is deciding whether a wait is over,
-# and a name left behind is never read as finished, as the check never reads
-# one so either. A brief lying in no level, or in two, is no answer either:
-# it cannot be finished by name, so the wait on it could never end.
+# the brief is unknown, its file or its after list cannot be read, or the
+# list names a brief no one level holds: whoever asks is deciding whether a
+# wait is over, and a name left behind is never read as finished, as the check
+# never reads one so either. A brief lying in no level, or in two, is no
+# answer either: it cannot be finished by name, so the wait on it could never
+# end.
 list_awaited_briefs() {
   local plans="$1" brief="$2" after items item list=()
   refuse_unknown_brief "$plans" "$brief" || return 1
-  after="$(read_header_fields "$(find_brief_file "$plans" "$brief")" after)"
+  if ! after="$(read_header_fields "$(find_brief_file "$plans" "$brief")" after)"; then
+    refuse_header_unreadable_note "$brief" >&2
+    return 1
+  fi
   if ! items="$(parse_flow_list "$after")"; then
     refuse_header_unreadable_note "$brief" >&2
     return 1
@@ -70,9 +74,9 @@ list_awaited_briefs() {
 # finishing writes a waiter.
 #
 # Refused, changing nothing, where either brief is unknown, the two are one,
-# the after list cannot be read, or the wait would close a cycle: a brief on
-# a cycle can never start, and the check would show every brief on it as
-# broken, the one whose session waits among them.
+# the brief's file or its after list cannot be read, or the wait would close a
+# cycle: a brief on a cycle can never start, and the check would show every
+# brief on it as broken, the one whose session waits among them.
 write_wait() {
   local plans="$1" brief="$2" on="$3" file after items rows line hidden
   refuse_unknown_brief "$plans" "$brief" || return 1
@@ -82,7 +86,10 @@ write_wait() {
     return 1
   fi
   file="$(find_brief_file "$plans" "$brief")"
-  after="$(read_header_fields "$file" after)"
+  if ! after="$(read_header_fields "$file" after)"; then
+    refuse_header_unreadable_note "$brief" >&2
+    return 1
+  fi
   if ! items="$(parse_flow_list "$after")"; then
     refuse_header_unreadable_note "$brief" >&2
     return 1

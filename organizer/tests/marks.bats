@@ -59,6 +59,16 @@ setup() {
   [ ! -e "$marks/half-written" ]
 }
 
+@test "a brief whose file cannot be read is refused, never taken as ready" {
+  chmod 000 "$plans/p2-required/file-trash.md"
+  run --separate-stderr organizer take file-trash session-1
+  chmod u+rw "$plans/p2-required/file-trash.md"
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *"$(refuse_header_unreadable_note file-trash)" ]]
+  [ ! -e "$marks/file-trash" ]
+}
+
 @test "a missing brief, a name that is no name, and a bad session are refused" {
   run --separate-stderr organizer take no-such-brief session-1
   [ "$status" -eq 1 ]
