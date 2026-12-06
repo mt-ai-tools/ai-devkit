@@ -81,6 +81,7 @@ Do:
   session." only when everything it changed is committed, every
   leftover is written down, no command it started is still running,
   and every review it started has finished with nothing it found left
-  open; where any is not so, it says which instead. It judges this
-  alone: in a shared checkout no code can tell whose uncommitted
-  changes are whose.
+  open; where any is not so, it says which instead. Reviews are named
+  as the ones it started, so a session never runs rounds nobody asked
+  for just to say it. It judges this alone: in a shared checkout no
+  code can tell whose uncommitted changes are whose.
