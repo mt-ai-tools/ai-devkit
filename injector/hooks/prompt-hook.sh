@@ -40,6 +40,7 @@ shopt -s inherit_errexit
 # Code shows an ordinary error and then runs the turn anyway, without the
 # rules. Any way out but a clean finish is therefore turned into a refusal.
 # Where the words file itself is what is missing, the refusal has its own.
+# shellcheck disable=SC2329 # The exit trap below calls it.
 refuse_turn() {
   local status=$?
   [ "$status" -eq 0 ] && return

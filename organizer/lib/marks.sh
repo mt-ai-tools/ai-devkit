@@ -125,9 +125,11 @@ list_mark_rows() {
 # whoever asked, in words about what it asked for.
 list_mark_holders() {
   local dir="$1" unreadable_note="$2" mark_rows mark_brief mark_held mark_since
+  # shellcheck disable=SC2034 # Written through sinces where no fourth array is named.
   local -A unwanted_sinces=()
   local -n holders="$3" sinces="${4:-unwanted_sinces}"
   mark_rows="$(list_mark_rows "$dir")" || return 1
+  # shellcheck disable=SC2034,SC2004 # holders and sinces name the caller's associative arrays, keyed by brief.
   while IFS="$HEADER_US" read -r mark_brief mark_held mark_since; do
     [ -n "$mark_brief" ] || continue
     is_session_id "$mark_held" || { "$unreadable_note" "$mark_brief" >&2; return 1; }

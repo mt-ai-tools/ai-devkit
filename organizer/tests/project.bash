@@ -8,13 +8,14 @@
 setup_project() {
   script="$BATS_TEST_DIRNAME/../bin/organizer.sh"
   lib="$BATS_TEST_DIRNAME/../lib"
+  # shellcheck source=../lib/words.sh
   . "$lib/words.sh"
   project="$BATS_TEST_TMPDIR/project"
   plans="$project/aidk-plans"
   marks="$project/aidk-organizer/taken"
   mkdir -p "$plans"/{p1-critical,p2-required,p3-conditional,p4-optional,p5-delayed} "$BATS_TEST_TMPDIR/elsewhere"
   export CLAUDE_PROJECT_DIR="$project"
-  cd "$BATS_TEST_TMPDIR/elsewhere"
+  cd "$BATS_TEST_TMPDIR/elsewhere" || return
   # The organizer asks the clock through `date` alone, so a `date` of the
   # suite's own, first on the path of the organizer only, pins every age and
   # every since. Not on the suite's own path: bats times its tests with `date`.

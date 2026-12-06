@@ -94,6 +94,7 @@ list_left_briefs() {
     fi
     held="${held_by[$name]:-}"
     [ "$writer" = "$session" ] || [ "$held" = "$session" ] || continue
+    # shellcheck disable=SC2031 # This at is this function's own; with_level_order changes a local of its own.
     [ -z "$held" ] || [ -z "${at[$name]:-}" ] || continue
     steps=""
     if ! is_draft_value "${fields[$DRAFT_FIELD]}"; then

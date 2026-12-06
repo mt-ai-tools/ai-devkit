@@ -66,6 +66,7 @@ cp -p -- "$file" "$copy"
 # of those signals too, so no trap of their own is set — and says so loudly,
 # keeping the copy, where what stands afterwards is not what stood before. A
 # kill cannot be caught; the copy then stays in the temporary folder.
+# shellcheck disable=SC2329 # The exit trap below calls it.
 restore() {
   cp -p -- "$copy" "$file"
   # Written now, as an undo by hand leaves it: a build tool sees write times,

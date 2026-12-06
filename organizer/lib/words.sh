@@ -315,6 +315,7 @@ skill_name_unreadable_note() {
 # rather than restating it. Said here and not after done: once done deletes
 # the brief, the session holds none, and this reminder is no longer sent.
 turn_held_note() {
+  # shellcheck disable=SC2016 # The backticks are Markdown for the session, not a command.
   printf 'You are working on `%s` (taken %s ago). Once it is built and nothing is left to do around it, finish it with the organizer'\''s `done` and commit the paths it prints. Then close as "Ending a session" in the workflow'\''s s5-close.md says.\n' "$1" "$2"
 }
 

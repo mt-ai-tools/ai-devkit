@@ -20,6 +20,7 @@
 # work needs, and on the kit's first machine it is untested and the first
 # suspect for a shutdown. Measured 2026-10-06 on the kit's own suite: 394
 # tests took about 9 minutes one at a time and 102 seconds eight at a time.
+# shellcheck disable=SC2034 # Read by the callers that source this.
 SIDE_BY_SIDE_JOBS=8
 
 # The program that runs items side by side, and what its version line begins
@@ -43,6 +44,7 @@ SIDE_BY_SIDE_REFUSED=2
 # the item. It sets what an entry of the kit sets, so a call behaves as it
 # does under the entry that loads it; its stdin is empty, as GNU parallel
 # leaves a job's when the items arrive on its own.
+# shellcheck disable=SC2016 # The item's own bash expands the script, not this one.
 SIDE_BY_SIDE_ITEM_SCRIPT='
 set -euo pipefail
 shopt -s inherit_errexit

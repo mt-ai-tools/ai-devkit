@@ -19,4 +19,5 @@ BRIEF_LEVELS=(
 )
 
 # The levels' names alone, in the same order, read off the list above.
+# shellcheck disable=SC2034 # Read by the libraries that source this.
 BRIEF_LEVEL_NAMES=("${BRIEF_LEVELS[@]%%=*}")
