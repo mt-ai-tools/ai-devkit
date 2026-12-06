@@ -164,3 +164,15 @@ EOF
     [ "$stderr" = "$(refuse_usage_note)" ]
   done
 }
+
+@test "the lines are built from what was collected: a count shown, a draft without one, and a taken name in two places without one" {
+  . "$lib/left.sh"
+  local -a names=(mine my-item twice) standings=(at-p2 at-p4 taken) counts=("1 2" "" "3 4")
+  local -A files=([mine]=1 [my-item]=1 [twice]=2) at=([twice]=2)
+  run --separate-stderr derive_left_lines names standings counts files at
+  [ "$status" -eq 0 ]
+  [ "$output" = "mine"$'\t'"$(left_steps_words at-p2 1 2)"$'\n'"my-item"$'\t'"at-p4"$'\n'"twice"$'\t'"taken" ]
+  files[twice]=1
+  run --separate-stderr derive_left_lines names standings counts files at
+  [ "$output" = "mine"$'\t'"$(left_steps_words at-p2 1 2)"$'\n'"my-item"$'\t'"at-p4"$'\n'"twice"$'\t'"$(left_steps_words taken 3 4)" ]
+}
