@@ -132,6 +132,10 @@ refuse_left_writer_unreadable_note() {
   printf '%s: its written-by cannot be read, so what a session leaves behind cannot be told.\n' "$1"
 }
 
+refuse_left_steps_unreadable_note() {
+  printf '%s: its file cannot be read, so how many of its steps are built cannot be told.\n' "$1"
+}
+
 refuse_places_unreadable_note() {
   printf '%s: its touches or creates list cannot be read, so where it is worked on cannot be told.\n' "$1"
 }
@@ -271,6 +275,9 @@ left_draft_at_words() { printf 'draft at %s' "$1"; }
 left_brief_at_words() { printf 'brief at %s' "$1"; }
 left_draft_in_no_level_words() { printf 'draft in no level'; }
 left_brief_in_no_level_words() { printf 'brief in no level'; }
+
+# Where a brief stands, and how many of its steps are built of all it has.
+left_steps_words() { printf '%s, steps built %s of %s' "$1" "$2" "$3"; }
 
 # --- The skill's hook. The notes go to the model, which never sees what the
 # hook showed the user, so each says what was shown rather than repeating it.

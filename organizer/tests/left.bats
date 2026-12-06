@@ -19,7 +19,63 @@ setup() {
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
   [ -z "$stderr" ]
-  [ "$output" = "mine"$'\t'"$(left_brief_at_words p2-required)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+}
+
+@test "a brief shows how many of its steps are built, of all it has" {
+  cat >>"$plans/p2-required/mine.md" <<'EOF'
+
+## Steps
+
+1. Built 2026-11-28 (monoframe 1a2b3c4d5; hub: this commit).
+
+2. **The second.** Its mark on a line of its own, after a proof: `pnpm test`
+   Built 2026-11-29: monoframe 2b3c4d5e6.
+
+2b. **Split from the second.** Built
+    2026-11-30 (monoframe 3c4d5e6f7).
+
+3. **The third.** Not built yet.
+
+## After the steps
+
+1. Built 2026-12-01, a numbered line in another section.
+EOF
+  mark mine session-1 "$now"
+  run --separate-stderr organizer left session-1
+  [ "$status" -eq 0 ]
+  [ -z "$stderr" ]
+  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_taken_words session-1)" 3 4)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+}
+
+@test "a brief with no step built shows none, whatever its parts or its words say" {
+  cat >>"$plans/p2-required/mine.md" <<'EOF'
+
+## Steps
+
+1. **Built in pieces.** Built in pieces, in order.
+   - 1a. Built 2026-11-28 (monoframe 1a2b3c4d5).
+   - 1b. Its text, and on the next line its mark.
+     Built 2026-11-29 (monoframe 2b3c4d5e6).
+
+2. **Half of it.** Half built 2026-11-30 (monoframe 3c4d5e6f7).
+EOF
+  run --separate-stderr organizer left session-1
+  [ "$status" -eq 0 ]
+  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 2)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+}
+
+@test "a draft shows no step count, even where its text holds steps" {
+  cat >>"$plans/p4-optional/my-item.md" <<'EOF'
+
+## Steps
+
+1. Built 2026-11-28 (monoframe 1a2b3c4d5).
+EOF
+  mark my-item session-1 "$now"
+  run --separate-stderr organizer left session-1
+  [ "$status" -eq 0 ]
+  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_taken_words session-1)" ]
 }
 
 @test "a taken one is listed once, as taken by its holder, whichever session that is" {
@@ -29,15 +85,15 @@ setup() {
   mark theirs session-2 "$now"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_taken_words session-1)"$'\n'"my-item"$'\t'"$(left_taken_words session-3)"$'\n'"unsigned"$'\t'"$(left_taken_words session-1)" ]
+  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_taken_words session-1)" 0 0)"$'\n'"my-item"$'\t'"$(left_taken_words session-3)"$'\n'"unsigned"$'\t'"$(left_steps_words "$(left_taken_words session-1)" 0 0)" ]
 }
 
-@test "a taken name lying in two levels is still one line" {
+@test "a taken name lying in two levels is still one line, with no step count, as whose steps it would show cannot be told" {
   brief p1-critical my-item "Twice." "[]" "[aidk-plans]" "[]" session-1
   mark my-item session-2 "$now"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_brief_at_words p2-required)"$'\n'"my-item"$'\t'"$(left_taken_words session-2)" ]
+  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_taken_words session-2)" ]
 }
 
 @test "a session that wrote and holds nothing lists nothing" {
@@ -54,14 +110,14 @@ setup() {
   mark gone session-1 "$now"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_brief_at_words p2-required)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
 }
 
 @test "one lying in no level is listed as in no level" {
   printf -- '---\nsummary: Flat.\ndraft: true\nwritten-by: session-1\n---\n' >"$plans/flat.md"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "flat"$'\t'"$(left_draft_in_no_level_words)"$'\n'"mine"$'\t'"$(left_brief_at_words p2-required)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+  [ "$output" = "flat"$'\t'"$(left_draft_in_no_level_words)"$'\n'"mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
 }
 
 @test "a session that is no session id is refused" {

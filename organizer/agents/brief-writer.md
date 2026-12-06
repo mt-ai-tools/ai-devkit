@@ -170,7 +170,9 @@ Don't:
 - The brief holds no instructions on how to work it; the workflow
   holds those.
 - The brief holds no log of how a step was built; the step's built
-  mark is all: the date, each repository and its commit.
+  mark is all. It opens the step's text, after its number and title:
+  `Built YYYY-MM-DD (<repository> <commit>, …).`, written only once
+  the whole step is built.
 - The operator's yes to writing a brief settles that a brief is
   written, and nothing else.
 
