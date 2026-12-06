@@ -194,6 +194,10 @@ refuse_brief_unreadable_note() {
   printf '%s: its file cannot be read, so the briefs cannot be listed.\n' "$1"
 }
 
+refuse_check_unfinished_note() {
+  printf 'The check could not be finished, so which briefs have problems cannot be told.\n'
+}
+
 # --- Refusals of a new draft: nothing is written.
 
 refuse_no_level_folder_note() {

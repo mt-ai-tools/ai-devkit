@@ -20,9 +20,11 @@
 
 # --- Transforms.
 
-# One problem row.
+# One problem row: the brief, then the line the note function named prints,
+# called with the arguments after it.
 problem_row() {
-  printf '%s%s%s\n' "$1" "$HEADER_US" "$2"
+  printf '%s%s' "$1" "$HEADER_US"
+  "${@:2}"
 }
 
 # Level names handed in, as one line for the operator to read.
@@ -66,15 +68,15 @@ derive_brief_problems() {
   draft="${fields[$DRAFT_FIELD]}"
   writer="${fields[$WRITER_FIELD]}"
   level="${fields[level]}"
-  is_brief_name "$name" || problem_row "$name" "$(problem_bad_name_note "$name")"
-  [ -n "$level" ] || problem_row "$name" "$(problem_in_no_level_note "$name")"
+  is_brief_name "$name" || problem_row "$name" problem_bad_name_note "$name"
+  [ -n "$level" ] || problem_row "$name" problem_in_no_level_note "$name"
   if [ -z "$summary" ]; then
-    problem_row "$name" "$(problem_missing_field_note "$name" summary)"
+    problem_row "$name" problem_missing_field_note "$name" summary
   elif is_folded_marker "$summary"; then
-    problem_row "$name" "$(problem_folded_summary_note "$name")"
+    problem_row "$name" problem_folded_summary_note "$name"
   fi
   if [ -n "$writer" ] && ! is_session_id "$writer"; then
-    problem_row "$name" "$(problem_bad_writer_note "$name" "$writer")"
+    problem_row "$name" problem_bad_writer_note "$name" "$writer"
   fi
   if is_draft_value "$draft"; then
     return 0
@@ -84,26 +86,26 @@ derive_brief_problems() {
   # fields are not judged here: a missing after or touches would assume the
   # brief reading nobody chose, and bury the one line that needs fixing.
   if [ -n "$draft" ]; then
-    problem_row "$name" "$(problem_bad_draft_value_note "$name" "$draft")"
+    problem_row "$name" problem_bad_draft_value_note "$name" "$draft"
     return 0
   fi
   for field in after touches creates; do
     value="${fields[$field]}"
     if [ -z "$value" ]; then
-      problem_row "$name" "$(problem_missing_field_note "$name" "$field")"
+      problem_row "$name" problem_missing_field_note "$name" "$field"
       continue
     fi
     if ! items="$(parse_flow_list "$value")"; then
-      problem_row "$name" "$(problem_not_a_list_note "$name" "$field")"
+      problem_row "$name" problem_not_a_list_note "$name" "$field"
       continue
     fi
     list=()
     IFS=, read -ra list <<<"$items"
     for item in "${list[@]}"; do
       if [ "$field" = after ]; then
-        is_brief_name "$item" || problem_row "$name" "$(problem_bad_after_name_note "$name" "$item")"
+        is_brief_name "$item" || problem_row "$name" problem_bad_after_name_note "$name" "$item"
       else
-        is_inside_root_path "$item" || problem_row "$name" "$(problem_path_outside_note "$name" "$field" "$item")"
+        is_inside_root_path "$item" || problem_row "$name" problem_path_outside_note "$name" "$field" "$item"
       fi
     done
   done
@@ -117,7 +119,8 @@ derive_brief_problems() {
 derive_missing_after_problems() {
   local rows="$1" names row name items item list
   local -A fields
-  names="$(derive_brief_names "$rows" | paste -sd, -)" || return 1
+  names="$(derive_brief_names "$rows")" || return 1
+  names="${names//$'\n'/,}"
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     parse_brief_row "$row" fields || return 1
@@ -130,7 +133,7 @@ derive_missing_after_problems() {
     for item in "${list[@]}"; do
       is_brief_name "$item" || continue
       has_list_item "$names" "$item" && continue
-      problem_row "$name" "$(problem_after_missing_note "$name" "$item")"
+      problem_row "$name" problem_after_missing_note "$name" "$item"
     done
   done <<<"$rows"
 }
@@ -140,7 +143,7 @@ derive_missing_after_problems() {
 # reported rather than only the first found, and none of them is offered. A
 # draft's after list is read as empty, since it is never judged.
 derive_cycle_names() {
-  local rows="$1" row name items
+  local rows="$1" row name items afters=""
   local -A fields
   while IFS= read -r row; do
     [ -n "$row" ] || continue
@@ -149,8 +152,10 @@ derive_cycle_names() {
     [ -n "$name" ] || continue
     items="$(parse_flow_list "${fields[after]}")" || items=""
     ! is_draft_value "${fields[$DRAFT_FIELD]}" || items=""
-    printf '%s%s%s\n' "$name" "$HEADER_US" "$items"
-  done <<<"$rows" | awk -F "$HEADER_US" '
+    afters+="$name$HEADER_US$items"$'\n'
+  done <<<"$rows"
+  [ -n "$afters" ] || return 0
+  awk -F "$HEADER_US" '
     { count++; name[count] = $1; known[$1] = 1; after[count] = $2 }
     END {
       for (i = 1; i <= count; i++) {
@@ -167,16 +172,17 @@ derive_cycle_names() {
         }
       for (i = 1; i <= count; i++) if ((name[i], name[i]) in reach) print name[i]
     }
-  '
+  ' <<<"${afters%$'\n'}"
 }
 
 # A problem row for every brief on a cycle.
 derive_cycle_problems() {
-  local name
+  local names name
+  names="$(derive_cycle_names "$1")" || return 1
   while IFS= read -r name; do
     [ -n "$name" ] || continue
-    problem_row "$name" "$(problem_cycle_note "$name")"
-  done < <(derive_cycle_names "$1")
+    problem_row "$name" problem_cycle_note "$name"
+  done <<<"$names"
 }
 
 # A problem row for every name found in more than one level, naming each, in
@@ -198,7 +204,7 @@ derive_name_in_levels_problems() {
   done <<<"$rows"
   for name in "${order[@]}"; do
     [[ "${levels_of[$name]}" == *", "* ]] || continue
-    problem_row "$name" "$(problem_name_in_levels_note "$name" "${levels_of[$name]}")"
+    problem_row "$name" problem_name_in_levels_note "$name" "${levels_of[$name]}"
   done
 }
 
@@ -211,9 +217,9 @@ derive_mark_problems() {
   while IFS="$HEADER_US" read -r brief session since; do
     [ -n "$brief" ] || continue
     if ! is_brief_name "$brief" || ! has_list_item "$names" "$brief"; then
-      problem_row "" "$(problem_mark_orphan_note "$brief")"
+      problem_row "" problem_mark_orphan_note "$brief"
     elif ! is_readable_mark "$session" "$since"; then
-      problem_row "$brief" "$(problem_mark_unreadable_note "$brief")"
+      problem_row "$brief" problem_mark_unreadable_note "$brief"
     fi
   done <<<"$marks"
 }
@@ -238,7 +244,7 @@ list_place_problems() {
       IFS=, read -ra list <<<"$items"
       for item in "${list[@]}"; do
         is_inside_root_path "$item" || continue
-        [ -e "$root/$item" ] || problem_row "$name" "$(problem_touches_missing_note "$name" "$item")"
+        [ -e "$root/$item" ] || problem_row "$name" problem_touches_missing_note "$name" "$item"
       done
     fi
     if items="$(parse_flow_list "${fields[creates]}")"; then
@@ -246,10 +252,34 @@ list_place_problems() {
       IFS=, read -ra list <<<"$items"
       for item in "${list[@]}"; do
         is_inside_root_path "$item" || continue
-        [ -d "$root/$(dirname "$item")" ] || problem_row "$name" "$(problem_creates_folder_missing_note "$name" "$item")"
+        [ -d "$root/$(dirname "$item")" ] || problem_row "$name" problem_creates_folder_missing_note "$name" "$item"
       done
     fi
   done <<<"$rows"
+}
+
+# Every problem of the briefs' rows, grouped by brief in name order. A part
+# that fails refuses the whole, with a non-zero status: its problems would be
+# missing, and a brief with problems nobody found is offered as ready. Each
+# part's status is checked here, since the callers run this where a failure
+# does not stop the shell.
+list_brief_problems() {
+  local rows="$1" root="$2" row part found=""
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    part="$(derive_brief_problems "$row")" || return 1
+    found+="${part:+$part$'\n'}"
+  done <<<"$rows"
+  part="$(derive_missing_after_problems "$rows")" || return 1
+  found+="${part:+$part$'\n'}"
+  part="$(derive_name_in_levels_problems "$rows")" || return 1
+  found+="${part:+$part$'\n'}"
+  part="$(derive_cycle_problems "$rows")" || return 1
+  found+="${part:+$part$'\n'}"
+  part="$(list_place_problems "$rows" "$root")" || return 1
+  found+="${part:+$part$'\n'}"
+  [ -n "$found" ] || return 0
+  LC_ALL=C sort -s -t "$HEADER_US" -k1,1 <<<"${found%$'\n'}"
 }
 
 # Every problem in the briefs folder and the marks folder: each folder that
@@ -260,28 +290,25 @@ list_place_problems() {
 # brief, shown in place of the marks' own: what a mark says cannot be told
 # when the marks cannot be read.
 list_problems() {
-  local plans="$1" root="$2" marks="$3" rows row names mark_rows folders folder
+  local plans="$1" root="$2" marks="$3" rows names levels mark_rows folders folder found
   rows="$(list_brief_rows "$plans")" || return 1
-  names="$(derive_brief_names "$rows" | paste -sd, -)" || return 1
-  folders="$(list_unknown_level_folders "$plans")"
+  names="$(derive_brief_names "$rows")" || return 1
+  names="${names//$'\n'/,}"
+  folders="$(list_unknown_level_folders "$plans")" || return 1
+  levels="$(format_level_names "${BRIEF_LEVEL_NAMES[@]}")"
   while IFS= read -r folder; do
     [ -n "$folder" ] || continue
-    problem_row "" "$(problem_unknown_level_folder_note "$folder" "$(format_level_names "${BRIEF_LEVEL_NAMES[@]}")")"
+    problem_row "" problem_unknown_level_folder_note "$folder" "$levels"
   done <<<"$folders"
-  {
-    while IFS= read -r row; do
-      [ -n "$row" ] || continue
-      derive_brief_problems "$row"
-    done <<<"$rows"
-    derive_missing_after_problems "$rows"
-    derive_name_in_levels_problems "$rows"
-    derive_cycle_problems "$rows"
-    list_place_problems "$rows" "$root"
-  } | LC_ALL=C sort -s -t "$HEADER_US" -k1,1
+  if ! found="$(list_brief_problems "$rows" "$root")"; then
+    refuse_check_unfinished_note >&2
+    return 1
+  fi
+  [ -z "$found" ] || printf '%s\n' "$found"
   if mark_rows="$(list_mark_rows "$marks" 2>/dev/null)"; then
     derive_mark_problems "$mark_rows" "$names"
   else
-    problem_row "" "$(problem_marks_unreadable_note "$marks")"
+    problem_row "" problem_marks_unreadable_note "$marks"
   fi
 }
 

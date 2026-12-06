@@ -214,3 +214,20 @@ $(problem_path_outside_note out creates a/../b)"
   [ "$status" -eq 1 ]
   [ "$output" = "$(problem_bad_writer_note bad-item ../x)"$'\n'"$(problem_bad_writer_note bad-writer "two words")" ]
 }
+
+# regression: a part of the check that failed was left out unseen, and a folder
+# holding a cycle passed as clean.
+@test "a part of the check that fails refuses the check, never passes the folder" {
+  brief p2-required a "A." "[b]" "[aidk-plans]" "[]"
+  brief p2-required b "B." "[a]" "[aidk-plans]" "[]"
+  # An awk that fails where it splits its input on a separator, as the cycle
+  # search does; the header reader's and the marks reader's awk still run.
+  printf '#!/usr/bin/env bash\n[ "$1" != -F ] || exit 2\nexec %q "$@"\n' "$(command -v awk)" >"$fakebin/awk"
+  chmod +x "$fakebin/awk"
+  for command in check list; do
+    run --separate-stderr organizer "$command"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [ "$stderr" = "$(refuse_check_unfinished_note)" ]
+  done
+}
