@@ -110,3 +110,19 @@ setup() {
   [[ "$stderr" == *"$(refuse_header_unreadable_note users-going)" ]]
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }
+
+# regression: a waiter's after list read again as no list was taken as empty,
+# and the waiter was rewritten waiting on nothing.
+@test "a waiter whose after list stops being one after the listing refuses the finish, and nothing changes" {
+  . "$lib/done.sh"
+  listed="$(list_brief_rows "$plans")"
+  list_brief_rows() { printf '%s' "$listed"; }
+  sed -i 's/^after: \[one-reporter, media-bucket, mount-parts\]$/after: [one-reporter, media-bucket, mount-parts/' "$plans/p2-required/users-going.md"
+  grep -qxF 'after: [one-reporter, media-bucket, mount-parts' "$plans/p2-required/users-going.md"
+  cp -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
+  run --separate-stderr finish_brief "$plans" "$marks" media-bucket
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [ "$stderr" = "$(refuse_header_unreadable_note users-going)" ]
+  diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
+}

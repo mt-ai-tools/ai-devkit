@@ -80,8 +80,12 @@ format_draft() {
 # the check then shows as no level. A name standing elsewhere is refused,
 # since by-name operations could not tell two files apart.
 write_draft() {
-  local plans="$1" level="$2" name="$3" session="$4" levels input summary text file
-  is_level_name "$level" || { refuse_bad_level_note "$level" "$(format_level_meanings)" >&2; return 1; }
+  local plans="$1" level="$2" name="$3" session="$4" meanings levels input summary text file content
+  if ! is_level_name "$level"; then
+    meanings="$(format_level_meanings)"
+    refuse_bad_level_note "$level" "$meanings" >&2
+    return 1
+  fi
   is_brief_name "$name" || { refuse_bad_name_note "$name" >&2; return 1; }
   is_session_id "$session" || { refuse_bad_session_note "$session" >&2; return 1; }
   [ -d "$plans/$level" ] || { refuse_no_level_folder_note "$level" "$plans" >&2; return 1; }
@@ -98,7 +102,8 @@ write_draft() {
   is_titled_text "$text" || { refuse_draft_no_title_note >&2; return 1; }
 
   file="$(brief_path "$plans" "$level" "$name")"
-  place_new_draft "$file" "$name" "$level" "$(format_draft "$summary" "$session" "$text")" || return 1
+  content="$(format_draft "$summary" "$session" "$text")"
+  place_new_draft "$file" "$name" "$level" "$content" || return 1
   printf '%s\n' "$file"
 }
 

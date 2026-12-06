@@ -19,9 +19,11 @@
 # argument, comma-joined names, leaves those drafts out too: the list shows a
 # taken draft among the taken, and counting it as well would say it twice.
 derive_draft_rows() {
-  local problems="$1" rows="$2" left_out="${3:-}" broken row name
+  local problems="$1" rows="$2" left_out="${3:-}" broken ordered row name
   local -A fields
-  broken="$(cut -d "$HEADER_US" -f 1 <<<"$problems" | paste -sd, -)"
+  broken="$(cut -d "$HEADER_US" -f 1 <<<"$problems")" || return 1
+  broken="${broken//$'\n'/,}"
+  ordered="$(with_level_order "$rows")" || return 1
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     parse_brief_row "$row" fields || return 1
@@ -30,7 +32,7 @@ derive_draft_rows() {
     has_list_item "$broken" "$name" && continue
     has_list_item "$left_out" "$name" && continue
     printf '%s\n' "$row"
-  done <<<"$(with_level_order "$rows")"
+  done <<<"$ordered"
 }
 
 # One line per draft, from the rows derive_draft_rows picked; given a level,
@@ -58,14 +60,22 @@ format_drafts() {
 # draft it found one with is left out here; a line on stderr says so and where
 # the problems are shown, since this command shows none of them.
 list_drafts() {
-  local plans="$1" root="$2" marks="$3" only="" problems rows
+  local plans="$1" root="$2" marks="$3" only="" meanings problems rows drafts
   if [ "$#" -ge 4 ]; then
     only="$4"
-    is_level_name "$only" || { refuse_bad_level_note "$only" "$(format_level_meanings)" >&2; return 1; }
+    if ! is_level_name "$only"; then
+      meanings="$(format_level_meanings)"
+      refuse_bad_level_note "$only" "$meanings" >&2
+      return 1
+    fi
   fi
   problems="$(list_problems "$plans" "$root" "$marks")" || return 1
   rows="$(list_brief_rows "$plans")" || return 1
-  format_drafts "$(derive_draft_rows "$problems" "$rows")" "$only"
+  if ! drafts="$(derive_draft_rows "$problems" "$rows")"; then
+    refuse_drafts_unfinished_note >&2
+    return 1
+  fi
+  format_drafts "$drafts" "$only"
   [ -n "$problems" ] || return 0
   drafts_problems_note >&2
   return 1

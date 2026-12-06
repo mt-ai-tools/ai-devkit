@@ -92,6 +92,10 @@ refuse_wait_cycle_note() {
   printf '%s cannot wait on %s: %s already waits on it, directly or through others, so neither could ever start.\n' "$1" "$2" "$2"
 }
 
+refuse_wait_cycle_unknown_note() {
+  printf '%s: whether waiting on %s would close a cycle cannot be told, so it was not changed.\n' "$1" "$2"
+}
+
 refuse_wait_unwritten_note() {
   printf '%s: its after list could not be written, so it was not changed.\n' "$1"
 }
@@ -196,6 +200,14 @@ refuse_brief_unreadable_note() {
 
 refuse_check_unfinished_note() {
   printf 'The check could not be finished, so which briefs have problems cannot be told.\n'
+}
+
+refuse_list_unfinished_note() {
+  printf 'The list could not be finished, so which briefs are ready cannot be told.\n'
+}
+
+refuse_drafts_unfinished_note() {
+  printf 'The drafts could not be listed, so which drafts stand cannot be told.\n'
 }
 
 # --- Refusals of a new draft: nothing is written.

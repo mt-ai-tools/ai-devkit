@@ -75,7 +75,7 @@ derive_left_lines() {
 # listed brief whose file cannot be read is refused too, rather than shown as
 # having no steps.
 list_left_briefs() {
-  local plans="$1" marks="$2" session="$3" rows row held name writer steps
+  local plans="$1" marks="$2" session="$3" rows row held name writer file steps
   local -a names=() standings=() counts=()
   local -A held_by at files fields
   is_session_id "$session" || { refuse_bad_session_note "$session" >&2; return 1; }
@@ -94,11 +94,11 @@ list_left_briefs() {
     fi
     held="${held_by[$name]:-}"
     [ "$writer" = "$session" ] || [ "$held" = "$session" ] || continue
-    # shellcheck disable=SC2031 # This at is this function's own; with_level_order changes a local of its own.
     [ -z "$held" ] || [ -z "${at[$name]:-}" ] || continue
     steps=""
     if ! is_draft_value "${fields[$DRAFT_FIELD]}"; then
-      if ! steps="$(read_steps_section "$(brief_path "$plans" "${fields[level]}" "$name")")"; then
+      file="$(brief_path "$plans" "${fields[level]}" "$name")"
+      if ! steps="$(read_steps_section "$file")"; then
         refuse_left_steps_unreadable_note "$name" >&2
         return 1
       fi

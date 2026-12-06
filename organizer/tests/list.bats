@@ -311,3 +311,48 @@ $(list_unwritten_count_line p4-optional 1)
 $(list_unwritten_count_line p5-delayed 0)"
   [ "$output" = "$expected" ]
 }
+
+# regression: the brief names of the problem rows were read through a pipe
+# whose failure went unseen, and a broken draft was offered beside the rest.
+@test "the problems' brief names that cannot be read refuse the list and the drafts, showing nothing" {
+  brief p2-required ready-one "Ready." "[]" "[aidk-plans]" "[]"
+  draft p3-conditional good-draft "Good."
+  draft p3-conditional bad-draft ">"
+  # A cut that fails where it takes the brief off a problem row.
+  cat >"$fakebin/cut" <<EOF
+#!/usr/bin/env bash
+case " \$* " in *" -f 1 "*) exit 2 ;; esac
+exec $(command -v cut) "\$@"
+EOF
+  chmod +x "$fakebin/cut"
+  run --separate-stderr organizer list
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [ "$stderr" = "$(refuse_list_unfinished_note)" ]
+  run --separate-stderr organizer drafts
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [ "$stderr" = "$(refuse_drafts_unfinished_note)" ]
+}
+
+# regression: the rows put in level order were read from a substitution whose
+# failure went unseen, and the list and the drafts showed nothing, passing.
+@test "rows that cannot be put in level order refuse the list and the drafts, showing nothing" {
+  brief p2-required ready-one "Ready." "[]" "[aidk-plans]" "[]"
+  draft p3-conditional good-draft "Good."
+  # A sort that fails where it orders rows by level, as only the level order does.
+  cat >"$fakebin/sort" <<EOF
+#!/usr/bin/env bash
+case " \$* " in *" -k1,1n "*) exit 2 ;; esac
+exec $(command -v sort) "\$@"
+EOF
+  chmod +x "$fakebin/sort"
+  run --separate-stderr organizer list
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [ "$stderr" = "$(refuse_list_unfinished_note)" ]
+  run --separate-stderr organizer drafts
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [ "$stderr" = "$(refuse_drafts_unfinished_note)" ]
+}

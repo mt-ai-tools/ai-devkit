@@ -43,13 +43,16 @@ refuse_held_mark() {
 # --- Reads.
 
 # One mark's values as "<session><US><since>", each empty where its line is
-# missing.
+# missing, and both where the file cannot be read, which every reader takes as
+# a mark that cannot be read. Never refused, so no reader can lose a failure.
 read_mark() {
-  awk -v US="$HEADER_US" '
+  local values
+  values="$(awk -v US="$HEADER_US" '
     index($0, "session: ") == 1 { session = substr($0, 10) }
     index($0, "since: ") == 1 { since = substr($0, 8) }
     END { print session US since }
-  ' "$1"
+  ' "$1")" || values="$HEADER_US"
+  printf '%s\n' "$values"
 }
 
 # The marks folder's state, by name: `missing`, the normal state of no marks
@@ -107,13 +110,16 @@ refuse_unwritable_marks_dir() {
 # mark is written before it is put in place, and a half-written one must not
 # be read.
 list_mark_rows() {
-  local dir="$1" f
+  local dir="$1" f values rows=""
   refuse_unreadable_marks_dir "$dir" || return 1
   [ -d "$dir" ] || return 0
   for f in "$dir"/*; do
     [ -f "$f" ] || continue
-    printf '%s%s%s\n' "$(basename "$f")" "$HEADER_US" "$(read_mark "$f")"
-  done | LC_ALL=C sort
+    values="$(read_mark "$f")"
+    rows+="$(basename "$f")$HEADER_US$values"$'\n'
+  done
+  [ -n "$rows" ] || return 0
+  LC_ALL=C sort <<<"${rows%$'\n'}"
 }
 
 # Every mark's holder, put into the associative array named third, keyed by
@@ -173,13 +179,14 @@ list_held_briefs() {
 # at the same moment cannot both win, and nobody ever reads a half-written
 # mark. The loser is answered as if the winner had been there first.
 take_brief() {
-  local dir="$1" brief="$2" session="$3" now="$4" mark hidden held since
+  local dir="$1" brief="$2" session="$3" now="$4" mark hidden values held since
   is_brief_name "$brief" || { refuse_bad_name_note "$brief" >&2; return 1; }
   is_session_id "$session" || { refuse_bad_session_note "$session" >&2; return 1; }
   refuse_unwritable_marks_dir "$dir" || return 1
   mark="$dir/$brief"
   if [ -e "$mark" ]; then
-    IFS="$HEADER_US" read -r held since < <(read_mark "$mark")
+    values="$(read_mark "$mark")"
+    IFS="$HEADER_US" read -r held since <<<"$values"
     refuse_held_mark "$brief" "$session" "$held" "$since"
     return
   fi
@@ -210,7 +217,8 @@ take_brief() {
     return 1
   fi
   remove_hidden_copy "$hidden" || true
-  IFS="$HEADER_US" read -r held since < <(read_mark "$mark")
+  values="$(read_mark "$mark")"
+  IFS="$HEADER_US" read -r held since <<<"$values"
   refuse_held_mark "$brief" "$session" "$held" "$since"
 }
 

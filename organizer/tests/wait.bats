@@ -159,3 +159,18 @@ setup() {
   [ "$status" -eq 1 ]
   [ "$stderr" = "$(refuse_awaited_missing_note stranded twice)" ]
 }
+
+# regression: the cycle search was read inside an argument, so a search that
+# failed read as no cycle, and a wait closing one was written.
+@test "a cycle search that fails refuses the wait, and nothing changes" {
+  cp -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
+  # An awk that fails where it splits its input on a separator, as the cycle
+  # search does; the header reader's awk still runs.
+  printf '#!/usr/bin/env bash\n[ "$1" != -F ] || exit 2\nexec %q "$@"\n' "$(command -v awk)" >"$fakebin/awk"
+  chmod +x "$fakebin/awk"
+  run --separate-stderr organizer wait media-bucket one-reporter
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [ "$stderr" = "$(refuse_wait_cycle_unknown_note media-bucket one-reporter)" ]
+  diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
+}

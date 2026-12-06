@@ -42,9 +42,10 @@ with_after_row() {
 # answer either: it cannot be finished by name, so the wait on it could never
 # end.
 list_awaited_briefs() {
-  local plans="$1" brief="$2" after items item list=()
+  local plans="$1" brief="$2" file after items item list=()
   refuse_unknown_brief "$plans" "$brief" || return 1
-  if ! after="$(read_header_fields "$(find_brief_file "$plans" "$brief")" after)"; then
+  file="$(find_brief_file "$plans" "$brief")"
+  if ! after="$(read_header_fields "$file" after)"; then
     refuse_header_unreadable_note "$brief" >&2
     return 1
   fi
@@ -54,7 +55,11 @@ list_awaited_briefs() {
   fi
   IFS=, read -ra list <<<"$items"
   for item in "${list[@]}"; do
-    if ! is_brief_name "$item" || [ -z "$(find_brief_file "$plans" "$item")" ]; then
+    file=""
+    if is_brief_name "$item"; then
+      file="$(find_brief_file "$plans" "$item")"
+    fi
+    if [ -z "$file" ]; then
       refuse_awaited_missing_note "$brief" "$item" >&2
       return 1
     fi
@@ -78,7 +83,7 @@ list_awaited_briefs() {
 # cycle: a brief on a cycle can never start, and the check would show every
 # brief on it as broken, the one whose session waits among them.
 write_wait() {
-  local plans="$1" brief="$2" on="$3" file after items rows line hidden
+  local plans="$1" brief="$2" on="$3" file after items rows cycle line text hidden
   refuse_unknown_brief "$plans" "$brief" || return 1
   refuse_unknown_brief "$plans" "$on" || return 1
   if [ "$brief" = "$on" ]; then
@@ -98,13 +103,18 @@ write_wait() {
   items="${items:+$items,}$on"
   rows="$(list_brief_rows "$plans")" || return 1
   rows="$(with_after_row "$rows" "$brief" "$items")" || return 1
-  if has_list_item "$(derive_cycle_names "$rows" | paste -sd, -)" "$brief"; then
+  if ! cycle="$(derive_cycle_names "$rows")"; then
+    refuse_wait_cycle_unknown_note "$brief" "$on" >&2
+    return 1
+  fi
+  if has_list_item "${cycle//$'\n'/,}" "$brief"; then
     refuse_wait_cycle_note "$brief" "$on" >&2
     return 1
   fi
   line="$(find_header_line "$file" after)"
+  text="after: $(format_flow_list "$items")"
   hidden="$(dirname "$file")/.$brief.wait.$$"
-  if ! write_with_line "$file" "$line" "after: $(format_flow_list "$items")" "$hidden" 2>/dev/null \
+  if ! write_with_line "$file" "$line" "$text" "$hidden" 2>/dev/null \
     || ! mv "$hidden" "$file" 2>/dev/null; then
     rm -f "$hidden" 2>/dev/null || true
     refuse_wait_unwritten_note "$brief" >&2

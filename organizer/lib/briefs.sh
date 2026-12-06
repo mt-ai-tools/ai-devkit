@@ -110,7 +110,7 @@ is_folded_marker() {
 # names' spelling, so the order shown is the operator's, read off the folders
 # a file was put in, and the organizer ranks nothing itself.
 with_level_order() {
-  local rows="$1" i row level at
+  local rows="$1" i row level at ranked="" sorted
   local -A rank fields
   for i in "${!BRIEF_LEVEL_NAMES[@]}"; do
     rank[${BRIEF_LEVEL_NAMES[$i]}]="$((i + 1))"
@@ -123,8 +123,11 @@ with_level_order() {
     # without asking.
     at=0
     [ -z "$level" ] || at="${rank[$level]:-0}"
-    printf '%s%s%s%s%s\n' "$at" "$HEADER_US" "${fields[name]}" "$HEADER_US" "$row"
-  done <<<"$rows" | LC_ALL=C sort -s -t "$HEADER_US" -k1,1n -k2,2 | cut -d "$HEADER_US" -f 3-
+    ranked+="$at$HEADER_US${fields[name]}$HEADER_US$row"$'\n'
+  done <<<"$rows"
+  [ -n "$ranked" ] || return 0
+  sorted="$(LC_ALL=C sort -s -t "$HEADER_US" -k1,1n -k2,2 <<<"${ranked%$'\n'}")" || return 1
+  cut -d "$HEADER_US" -f 3- <<<"$sorted"
 }
 
 # --- Reads.
@@ -186,12 +189,14 @@ list_brief_rows() {
 # order. A hidden folder is never one: version control and editors keep
 # theirs there, and the glob passes them by.
 list_unknown_level_folders() {
-  local plans="$1" d
+  local plans="$1" d found=""
   for d in "$plans"/*/; do
     [ -d "$d" ] || continue
     d="$(basename "$d")"
-    is_level_name "$d" || printf '%s\n' "$d"
-  done | LC_ALL=C sort
+    is_level_name "$d" || found+="$d"$'\n'
+  done
+  [ -n "$found" ] || return 0
+  LC_ALL=C sort <<<"${found%$'\n'}"
 }
 
 # Every level holding a brief or draft by that name, one a line, in level
@@ -200,9 +205,10 @@ list_unknown_level_folders() {
 # is a problem the check shows, and taking or finishing it would act on what
 # the check could not vouch for.
 list_brief_levels() {
-  local plans="$1" name="$2" level
+  local plans="$1" name="$2" level file
   for level in "${BRIEF_LEVEL_NAMES[@]}"; do
-    [ -f "$(brief_path "$plans" "$level" "$name")" ] && printf '%s\n' "$level"
+    file="$(brief_path "$plans" "$level" "$name")"
+    [ -f "$file" ] && printf '%s\n' "$level"
   done
   return 0
 }
@@ -243,8 +249,9 @@ refuse_unknown_brief() {
 # taken to be built as small work on a list nothing else keeps true. The name
 # must already have passed refuse_unknown_brief.
 refuse_waiting_brief() {
-  local plans="$1" name="$2" header after draft items
-  if ! header="$(read_header_fields "$(find_brief_file "$plans" "$name")" after "$DRAFT_FIELD")"; then
+  local plans="$1" name="$2" file header after draft items
+  file="$(find_brief_file "$plans" "$name")"
+  if ! header="$(read_header_fields "$file" after "$DRAFT_FIELD")"; then
     refuse_header_unreadable_note "$name" >&2
     return 1
   fi

@@ -35,10 +35,15 @@ SESSION_SHOWN_LENGTH=8
 # since what it waits on is read from the briefs alone.
 format_list() {
   local problems="$1" rows="$2" marks="$3" now="$4" marks_unknown="${5:-}"
-  local broken text brief session since row name items
+  local broken ordered text brief session since row name items
   local ready=() waiting=() taken=() places_lines="" same="" opened="" unwritten
   local -A held_by since_of age_of summary_of after_of level_of fields
-  broken="$(cut -d "$HEADER_US" -f 1 <<<"$problems" | paste -sd, -)"
+  if ! broken="$(cut -d "$HEADER_US" -f 1 <<<"$problems")" \
+    || ! ordered="$(with_level_order "$rows")"; then
+    refuse_list_unfinished_note >&2
+    return 1
+  fi
+  broken="${broken//$'\n'/,}"
 
   while IFS="$HEADER_US" read -r brief session since; do
     [ -n "$brief" ] || continue
@@ -75,7 +80,7 @@ format_list() {
     else
       waiting+=("$name")
     fi
-  done <<<"$(with_level_order "$rows")"
+  done <<<"$ordered"
   same="$(printf '%s' "$places_lines" | derive_same_places)"
 
   if [ -n "$problems" ]; then

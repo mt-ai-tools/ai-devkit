@@ -41,7 +41,7 @@ find_header_line() {
 # as it stood. A draft brief is never a waiter: its after list is not judged,
 # and one it does not hold must not refuse the finish.
 finish_brief() {
-  local plans="$1" marks="$2" brief="$3" file rows row name after items line hidden
+  local plans="$1" marks="$2" brief="$3" file rows row name after items line text hidden
   local waiters=() hiddens=() i
   local -A fields
   refuse_unknown_brief "$plans" "$brief" || return 1
@@ -68,17 +68,19 @@ finish_brief() {
   for i in "${!waiters[@]}"; do
     line="$(find_header_line "${waiters[$i]}" after)"
     # Read once already by the listing, and again here: a file that stopped
-    # being readable since is refused, naming it, every hidden copy made so
-    # far removed first.
-    if ! after="$(read_header_fields "${waiters[$i]}" after)"; then
+    # being readable since, or whose after list stopped being one, is refused,
+    # naming it, every hidden copy made so far removed first.
+    if ! after="$(read_header_fields "${waiters[$i]}" after)" \
+      || ! items="$(parse_flow_list "$after")"; then
       rm -f "${hiddens[@]}"
       refuse_header_unreadable_note "$(basename "${waiters[$i]}" .md)" >&2
       return 1
     fi
-    items="$(without_list_item "$(parse_flow_list "$after")" "$brief")"
+    items="$(without_list_item "$items" "$brief")"
+    text="after: $(format_flow_list "$items")"
     hidden="$(dirname "${waiters[$i]}")/.$(basename "${waiters[$i]}" .md).done.$$"
     hiddens+=("$hidden")
-    if ! write_with_line "${waiters[$i]}" "$line" "after: $(format_flow_list "$items")" "$hidden"; then
+    if ! write_with_line "${waiters[$i]}" "$line" "$text" "$hidden"; then
       rm -f "${hiddens[@]}"
       return 1
     fi
