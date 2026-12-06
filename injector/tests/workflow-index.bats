@@ -11,6 +11,12 @@ setup() {
   mkdir "$workflow"
 }
 
+# The folder is opened up again whatever a test did, so the run's temporary
+# folder can always be cleared.
+teardown() {
+  chmod u+rwx "$workflow"
+}
+
 described() {
   printf -- '---\ndescription: %s\n---\n\n# Title\n' "$2" >"$workflow/$1"
 }
@@ -51,4 +57,13 @@ described() {
 @test "every file of the kit's own workflow has a description" {
   run "$step" "$BATS_TEST_DIRNAME/../../workflow"
   [ "$status" -eq 0 ]
+}
+
+# regression: a folder that could not be listed was read as one with no files, and an index of no stage was printed.
+@test "a workflow folder that cannot be listed refuses, and prints nothing" {
+  described s1-intake.md "Intake."
+  chmod 000 "$workflow"
+  run --separate-stderr "$step" "$workflow"
+  [ "$status" -eq 2 ]
+  [ -z "$output" ]
 }

@@ -63,7 +63,7 @@ format_list() {
       [ -z "$marks_unknown" ] && [ -n "${held_by[$name]+held}" ] || continue
       items=""
     else
-      items="$(parse_flow_list "${fields[after]}")"
+      items="$(parse_flow_list "${fields[after]}")" || { refuse_list_unfinished_note >&2; return 1; }
     fi
     level_of[$name]="${fields[level]}"
     summary_of[$name]="${fields[summary]}"
@@ -72,7 +72,7 @@ format_list() {
       [ -z "$items" ] || waiting+=("$name")
     elif [ -n "${held_by[$name]+held}" ]; then
       taken+=("$name")
-      age_of[$name]="$(format_age "${since_of[$name]}" "$now")"
+      age_of[$name]="$(format_age "${since_of[$name]}" "$now")" || { refuse_list_unfinished_note >&2; return 1; }
       places_lines+="taken$HEADER_US$name$HEADER_US$(derive_places "${fields[touches]}" "${fields[creates]}")$HEADER_US${age_of[$name]}"$'\n'
     elif [ -z "$items" ]; then
       ready+=("$name")
@@ -82,6 +82,9 @@ format_list() {
     fi
   done <<<"$ordered"
   same="$(printf '%s' "$places_lines" | derive_same_places)"
+  # Read before anything is printed, so a refusal leaves no half-printed list.
+  unwritten="$(derive_draft_rows "$problems" "$rows" "$(IFS=,; printf '%s' "${taken[*]}")")" \
+    || { refuse_list_unfinished_note >&2; return 1; }
 
   if [ -n "$problems" ]; then
     opened=1
@@ -119,7 +122,6 @@ format_list() {
     done
   fi
 
-  unwritten="$(derive_draft_rows "$problems" "$rows" "$(IFS=,; printf '%s' "${taken[*]}")")"
   if [ -n "$unwritten" ]; then
     [ -n "$opened" ] && echo
     list_unwritten_heading

@@ -20,12 +20,21 @@ TRANSCRIPT_TAIL_BYTES=2000000
 # over rather than failing the answer. A compaction counts as a reply of
 # nothing: until the first reply after it is written, the last one before it
 # still sits nearest the end, and read as the size it told of a context the
-# compaction has since dropped.
+# compaction has since dropped. A transcript that cannot be read is refused
+# with a non-zero status, each read checked here since a caller may run this
+# where a failure does not stop the shell: an empty answer reads as a context
+# still short. The pipes stay, with pipefail set for this function alone: the
+# end is read on every tool call, and held in a variable it costs four times
+# as long.
 last_reply_size() {
-  local size
-  size="$(tail -c "$TRANSCRIPT_TAIL_BYTES" "$1" | reply_sizes "$2" | tail -n 1)"
-  if [ -z "$size" ] && [ "$(wc -c <"$1")" -gt "$TRANSCRIPT_TAIL_BYTES" ]; then
-    size="$(reply_sizes "$2" <"$1" | tail -n 1)"
+  local - size bytes
+  set -o pipefail
+  size="$(tail -c "$TRANSCRIPT_TAIL_BYTES" "$1" | reply_sizes "$2" | tail -n 1)" || return 1
+  if [ -z "$size" ]; then
+    bytes="$(wc -c <"$1")" || return 1
+    if [ "$bytes" -gt "$TRANSCRIPT_TAIL_BYTES" ]; then
+      size="$(reply_sizes "$2" <"$1" | tail -n 1)" || return 1
+    fi
   fi
   printf '%s' "$size"
 }

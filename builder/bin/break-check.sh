@@ -32,13 +32,15 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # to see a build or type error, not the whole run.
 BREAK_CHECK_TAIL_LINES=20
 
+# Prints on stderr the line the note function named prints, called with the
+# arguments after it, and stops.
 refuse() {
-  printf '%s' "$1" >&2
+  "$@" >&2
   exit 1
 }
 
 if [ "$#" -lt 6 ] || [ "$5" != "--" ]; then
-  refuse "$(break_check_usage_note)"$'\n'
+  refuse break_check_usage_note
 fi
 file="$1"
 old="$2"
@@ -46,8 +48,8 @@ new="$3"
 name="$4"
 shift 5
 
-[ -f "$file" ] || refuse "$(break_check_missing_file_note "$file")"$'\n'
-[ -n "$old" ] || refuse "$(break_check_empty_old_text_note)"$'\n'
+[ -f "$file" ] || refuse break_check_missing_file_note "$file"
+[ -n "$old" ] || refuse break_check_empty_old_text_note
 
 # Read whole, trailing newlines included: a command substitution drops them,
 # so a mark is added after the file and taken off again.
@@ -55,7 +57,7 @@ content="$(cat -- "$file"; printf x)"
 content="${content%x}"
 without="${content//"$old"/}"
 count=$(((${#content} - ${#without}) / ${#old}))
-[ "$count" -eq 1 ] || refuse "$(break_check_old_text_count_note "$file" "$count")"$'\n'
+[ "$count" -eq 1 ] || refuse break_check_old_text_count_note "$file" "$count"
 
 work="$(mktemp -d)"
 copy="$work/original"

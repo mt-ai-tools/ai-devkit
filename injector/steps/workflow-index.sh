@@ -25,16 +25,21 @@ if [ ! -d "$workflow" ]; then
   exit 2
 fi
 
-# Listed before printing, so a refusal leaves no half-printed index.
+# Listed before printing, so a refusal leaves no half-printed index. A folder
+# that cannot be listed refuses too, with the lister's reason on stderr: read
+# as empty, it would index no stage at all.
+files="$(LC_ALL=C find "$workflow" -maxdepth 1 -type f -name '*.md')" || exit 2
+files="$(LC_ALL=C sort <<<"$files")" || exit 2
 lines=""
 while IFS= read -r file; do
+  [ -n "$file" ] || continue
   description="$(read_header_fields "$file" description)"
   if [ -z "$description" ]; then
     workflow_file_undescribed_note "$file" >&2
     exit 2
   fi
   lines+="- $(basename "$file") — $description"$'\n'
-done < <(LC_ALL=C find "$workflow" -maxdepth 1 -type f -name '*.md' | LC_ALL=C sort)
+done <<<"$files"
 
 echo
 echo "How work moves, and who decides what, lives in: $workflow"

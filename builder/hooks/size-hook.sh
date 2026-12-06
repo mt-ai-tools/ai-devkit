@@ -50,5 +50,6 @@ fi
 size="$(last_reply_size "$transcript" true)"
 [ "${size:-0}" -gt "$BUILDER_LONG_AT" ] || exit 0
 
-jq -n --arg note "$(size_hook_long_note "$size")" \
+note="$(size_hook_long_note "$size")"
+jq -n --arg note "$note" \
   '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $note}}'

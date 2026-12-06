@@ -50,16 +50,21 @@ require_entries "$shapes_from" no_shapes_note
 # of broken rules can never disagree about what a file contains. The listing
 # is taken before the loop rather than fed to it from a process substitution,
 # whose failure nothing would see: a folder that stopped being readable since
-# the check above must refuse the turn, not empty the digest.
+# the check above must refuse the turn, not empty the digest. So must a rule
+# file that cannot be read; each row's status is checked here, since this runs
+# where a failure does not stop the shell.
 scan_rules() {
-  local f files shapes
+  local f files shapes row rows=""
   files="$(list_rule_files "$rules_from")" || return 1
   shapes="$(list_rule_files "$shapes_from")" || return 1
   files+=$'\n'"$shapes"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    rule_frontmatter_row "$f"
-  done <<<"$files" | sort -t "$RULE_US" -k1,1
+    row="$(rule_frontmatter_row "$f")" || return 1
+    rows+="$row"$'\n'
+  done <<<"$files"
+  [ -n "$rows" ] || return 0
+  sort -t "$RULE_US" -k1,1 <<<"${rows%$'\n'}"
 }
 
 RULES="$(scan_rules)" || exit 2

@@ -16,7 +16,8 @@ tool_root="$(cd "$here/.." && pwd)"
 . "$tool_root/lib/words.sh"
 
 event="$(cat)"
-is_one_report_agent "$(agent_event_field "$event" agent_type)" || exit 0
+agent_type="$(agent_event_field "$event" agent_type)"
+is_one_report_agent "$agent_type" || exit 0
 # The event fires too when an agent only stops to wait for its own background
 # shell command, long before it reports. The event cannot say whose a shell
 # command is, so any one running holds the record back: one that is another

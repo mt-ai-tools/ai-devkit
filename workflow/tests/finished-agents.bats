@@ -90,3 +90,27 @@ ended_with_tasks() {
   [ "$stderr" = "$(bad_session_note ../x)" ]
   [ ! -e "$BATS_TEST_TMPDIR/x" ]
 }
+
+# A stand-in for awk, which the agent files' names are read with, given its
+# body.
+awk_that() {
+  mkdir -p "$BATS_TEST_TMPDIR/fakebin"
+  printf '#!/usr/bin/env bash\n%s\n' "$1" >"$BATS_TEST_TMPDIR/fakebin/awk"
+  chmod +x "$BATS_TEST_TMPDIR/fakebin/awk"
+}
+
+# regression: an agent file whose name could not be read let every agent through unrecorded.
+@test "an agent that reports while the agent files cannot be read is refused more work" {
+  awk_that 'printf "%s\\n" builder; exit 2'
+  PATH="$BATS_TEST_TMPDIR/fakebin:$PATH" ended s1 g1 general-purpose
+  message s1 g1
+  [ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")" = "deny" ]
+}
+
+# regression: an agent file that held no name let every agent through unrecorded.
+@test "an agent that reports while an agent file holds no name is refused more work" {
+  awk_that 'printf "\\n"'
+  PATH="$BATS_TEST_TMPDIR/fakebin:$PATH" ended s1 g1 general-purpose
+  message s1 g1
+  [ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")" = "deny" ]
+}

@@ -48,7 +48,9 @@ fi
 [ "$loaded" = "$own" ] || exit 0
 
 if [ ! -f "$organizer" ] || [ ! -x "$organizer" ]; then
-  skill_answer "$(skill_organizer_unrunnable_note "$organizer")" "$(skill_unrunnable_shown_note)"
+  message="$(skill_organizer_unrunnable_note "$organizer")"
+  note="$(skill_unrunnable_shown_note)"
+  skill_answer "$message" "$note"
   exit 0
 fi
 
@@ -57,4 +59,6 @@ fi
 shown="$("$organizer" list 2>&1 || true; printf x)"
 shown="${shown%x}"
 
-skill_answer "$shown" "$(skill_list_shown_note "$(count_lines "$shown")")"
+lines="$(count_lines "$shown")"
+note="$(skill_list_shown_note "$lines")"
+skill_answer "$shown" "$note"

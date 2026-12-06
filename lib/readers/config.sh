@@ -126,10 +126,11 @@ parse_config_line() {
     *\"* | *\'* | *\`* | *\$* | *\\*)
       config_shell_value_note "$number" "$key" >&2; return 1 ;;
   esac
-  local rest="${value//"$CONFIG_KIT_TOKEN"/}"
+  local rest="${value//"$CONFIG_KIT_TOKEN"/}" part
   case "$rest" in
     *[{}]*)
-      config_unknown_token_note "$number" "$key" "$(config_brace_part "$rest")" >&2; return 1 ;;
+      part="$(config_brace_part "$rest")"
+      config_unknown_token_note "$number" "$key" "$part" >&2; return 1 ;;
   esac
   printf '%s%s%s\n' "$key" "$CONFIG_US" "$value"
 }

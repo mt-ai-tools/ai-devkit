@@ -30,7 +30,10 @@ for dir in "$@"; do
 done
 [ -n "$rule_file" ] || exit 0
 
-IFS="$RULE_US" read -r _ _ summary < <(rule_frontmatter_row "$rule_file")
+# A rule file that cannot be read refuses the turn, with the reader's reason
+# on stderr, rather than dropping the line unseen.
+row="$(rule_frontmatter_row "$rule_file")" || exit 2
+IFS="$RULE_US" read -r _ _ summary <<<"$row"
 [ -n "${summary:-}" ] || exit 0
 
 echo

@@ -16,12 +16,18 @@ ONE_REPORT_AGENT_FILES=(
   organizer/agents/brief-writer.md
 )
 
-# Succeeds where the agent type named is one that reports once.
+# Succeeds where the agent type named is one that reports once, and also where
+# an agent file's name cannot be read, or it holds none: the type could be
+# that agent's, and one let through on a guess is sent more work after it
+# has reported. Each read is checked here, since callers run this where a
+# failure does not stop the shell.
 is_one_report_agent() {
-  local kit file
+  local kit file name
   kit="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   for file in "${ONE_REPORT_AGENT_FILES[@]}"; do
-    [ "$(read_header_fields "$kit/$file" name)" != "$1" ] || return 0
+    name="$(read_header_fields "$kit/$file" name)" || return 0
+    [ -n "$name" ] || return 0
+    [ "$name" != "$1" ] || return 0
   done
   return 1
 }
