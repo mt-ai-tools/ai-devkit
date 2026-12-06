@@ -19,12 +19,14 @@
 # argument, comma-joined names, leaves those drafts out too: the list shows a
 # taken draft among the taken, and counting it as well would say it twice.
 derive_draft_rows() {
-  local problems="$1" rows="$2" left_out="${3:-}" broken row name summary after touches creates draft writer level
+  local problems="$1" rows="$2" left_out="${3:-}" broken row name
+  local -A fields
   broken="$(cut -d "$HEADER_US" -f 1 <<<"$problems" | paste -sd, -)"
   while IFS= read -r row; do
     [ -n "$row" ] || continue
-    IFS="$HEADER_US" read -r name summary after touches creates draft writer level <<<"$row"
-    is_draft_value "$draft" || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
+    is_draft_value "${fields[$DRAFT_FIELD]}" || continue
     has_list_item "$broken" "$name" && continue
     has_list_item "$left_out" "$name" && continue
     printf '%s\n' "$row"
@@ -34,11 +36,14 @@ derive_draft_rows() {
 # One line per draft, from the rows derive_draft_rows picked; given a level,
 # only that level's.
 format_drafts() {
-  local rows="$1" only="${2:-}" name summary after touches creates draft writer level
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
-    [ -n "$name" ] || continue
-    [ -z "$only" ] || [ "$level" = "$only" ] || continue
-    drafts_line "$name" "$level" "$summary"
+  local rows="$1" only="${2:-}" row
+  local -A fields
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    [ -n "${fields[name]}" ] || continue
+    [ -z "$only" ] || [ "${fields[level]}" = "$only" ] || continue
+    drafts_line "${fields[name]}" "${fields[level]}" "${fields[summary]}"
   done <<<"$rows"
 }
 

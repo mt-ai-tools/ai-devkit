@@ -35,9 +35,9 @@ SESSION_SHOWN_LENGTH=8
 # since what it waits on is read from the briefs alone.
 format_list() {
   local problems="$1" rows="$2" marks="$3" now="$4" marks_unknown="${5:-}"
-  local broken subject text brief session since name summary after touches creates draft writer level items
+  local broken subject text brief session since row name items
   local ready=() waiting=() taken=() places_lines="" same="" opened="" unwritten
-  local -A held_by since_of age_of summary_of after_of level_of
+  local -A held_by since_of age_of summary_of after_of level_of fields
   broken="$(cut -d "$HEADER_US" -f 1 <<<"$problems" | paste -sd, -)"
 
   while IFS="$HEADER_US" read -r brief session since; do
@@ -46,29 +46,32 @@ format_list() {
     since_of[$brief]="$since"
   done <<<"$marks"
 
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
     [ -n "$name" ] || continue
     has_list_item "$broken" "$name" && continue
-    if is_draft_value "$draft"; then
+    if is_draft_value "${fields[$DRAFT_FIELD]}"; then
       # Only a draft known to be taken goes on, and it can only land among the
       # taken; its after list is never judged, so it is read as empty.
       [ -z "$marks_unknown" ] && [ -n "${held_by[$name]+held}" ] || continue
       items=""
     else
-      items="$(parse_flow_list "$after")"
+      items="$(parse_flow_list "${fields[after]}")"
     fi
-    level_of[$name]="$level"
-    summary_of[$name]="$summary"
+    level_of[$name]="${fields[level]}"
+    summary_of[$name]="${fields[summary]}"
     after_of[$name]="$items"
     if [ -n "$marks_unknown" ]; then
       [ -z "$items" ] || waiting+=("$name")
     elif [ -n "${held_by[$name]+held}" ]; then
       taken+=("$name")
       age_of[$name]="$(format_age "${since_of[$name]}" "$now")"
-      places_lines+="taken$HEADER_US$name$HEADER_US$(derive_places "$touches" "$creates")$HEADER_US${age_of[$name]}"$'\n'
+      places_lines+="taken$HEADER_US$name$HEADER_US$(derive_places "${fields[touches]}" "${fields[creates]}")$HEADER_US${age_of[$name]}"$'\n'
     elif [ -z "$items" ]; then
       ready+=("$name")
-      places_lines+="ready$HEADER_US$name$HEADER_US$(derive_places "$touches" "$creates")$HEADER_US"$'\n'
+      places_lines+="ready$HEADER_US$name$HEADER_US$(derive_places "${fields[touches]}" "${fields[creates]}")$HEADER_US"$'\n'
     else
       waiting+=("$name")
     fi
@@ -126,9 +129,13 @@ format_list() {
 # whenever the next work is asked for, and every draft named would bury what
 # can be started now. The drafts command lists them all.
 format_unwritten() {
-  local rows="$1" level name summary after touches creates draft writer at names named=""
-  local -A count_of names_of
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer at; do
+  local rows="$1" row level name at names named=""
+  local -A count_of names_of fields
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
+    at="${fields[level]}"
     [ -n "$name" ] || continue
     count_of[$at]="$((${count_of[$at]:-0} + 1))"
     names_of[$at]+="${names_of[$at]:+, }$name"

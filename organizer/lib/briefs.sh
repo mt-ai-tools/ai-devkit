@@ -26,7 +26,62 @@ DRAFT_VALUE="true"
 # field came in lacks it, and lacking it is no problem.
 WRITER_FIELD="written-by"
 
+# The fields of a brief's row, in the order list_brief_rows writes them: its
+# name, its header fields, then its level. Written once, here, and read by
+# name through parse_brief_row: a reader unpacking a row by position must be
+# changed by hand whenever a field comes in, and one missed reads every field
+# after it shifted, a writer read as the level, with nothing to say so.
+BRIEF_ROW_FIELDS=(name "${BRIEF_FIELDS[@]}" "$DRAFT_FIELD" "$WRITER_FIELD" level)
+
 # --- Transforms.
+
+# One of list_brief_rows' rows, split into the associative array named, keyed
+# by the fields of BRIEF_ROW_FIELDS; the caller declares the array with
+# `local -A`. A row whose separators do not count one field each is refused
+# with a non-zero status and the array left empty, never read shifted: rows
+# are written in one place, so only a header value holding the separator
+# itself can make one. The refusal's note is said here, on stderr, naming the
+# brief by the row's first field, which is the file's name and so splits off
+# even then; no caller says it, so none can forget it. Read drops an empty
+# last field, as a row in no level ends in, so a value missing past the end
+# reads empty.
+parse_brief_row() {
+  local _row="$1" _seps="${1//[^$HEADER_US]/}" _i _values=()
+  local -n _brief_row="$2"
+  _brief_row=()
+  if [ "${#_seps}" -ne "$((${#BRIEF_ROW_FIELDS[@]} - 1))" ]; then
+    refuse_row_unreadable_note "${_row%%"$HEADER_US"*}" >&2
+    return 1
+  fi
+  IFS="$HEADER_US" read -ra _values <<<"$_row"
+  for _i in "${!BRIEF_ROW_FIELDS[@]}"; do
+    _brief_row[${BRIEF_ROW_FIELDS[$_i]}]="${_values[$_i]:-}"
+  done
+}
+
+# The name of every row, one a line, in the order the rows came; refused, as
+# parse_brief_row refuses, where a row cannot be split.
+derive_brief_names() {
+  local row
+  local -A fields
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    printf '%s\n' "${fields[name]}"
+  done <<<"$1"
+}
+
+# One row, from an associative array keyed as parse_brief_row keys it, its
+# fields joined in the order of BRIEF_ROW_FIELDS.
+format_brief_row() {
+  local -n _brief_fields="$1"
+  local _i _line=""
+  for _i in "${!BRIEF_ROW_FIELDS[@]}"; do
+    [ "$_i" -eq 0 ] || _line+="$HEADER_US"
+    _line+="${_brief_fields[${BRIEF_ROW_FIELDS[$_i]}]:-}"
+  done
+  printf '%s\n' "$_line"
+}
 
 # A brief's file, from the briefs folder, its level and its name; directly in
 # the briefs folder where the level is empty, which is where a file in no
@@ -56,19 +111,20 @@ is_folded_marker() {
 # a file was put in, and the organizer ranks nothing itself.
 with_level_order() {
   local rows="$1" i row level at
-  local -A rank
+  local -A rank fields
   for i in "${!BRIEF_LEVEL_NAMES[@]}"; do
     rank[${BRIEF_LEVEL_NAMES[$i]}]="$((i + 1))"
   done
   while IFS= read -r row; do
     [ -n "$row" ] || continue
-    level="${row##*"$HEADER_US"}"
+    parse_brief_row "$row" fields || return 1
+    level="${fields[level]}"
     # An empty key is no subscript bash takes, so a row in no level is ranked
     # without asking.
     at=0
     [ -z "$level" ] || at="${rank[$level]:-0}"
-    printf '%s%s%s\n' "$at" "$HEADER_US" "$row"
-  done <<<"$rows" | LC_ALL=C sort -s -t "$HEADER_US" -k1,1n -k2,2 | cut -d "$HEADER_US" -f 2-
+    printf '%s%s%s%s%s\n' "$at" "$HEADER_US" "${fields[name]}" "$HEADER_US" "$row"
+  done <<<"$rows" | LC_ALL=C sort -s -t "$HEADER_US" -k1,1n -k2,2 | cut -d "$HEADER_US" -f 3-
 }
 
 # --- Reads.
@@ -97,9 +153,8 @@ list_brief_entries() {
   return 0
 }
 
-# Every brief and draft, one row each, in name order:
-# "<name><US><summary><US><after><US><touches><US><creates><US><draft><US><written-by><US><level>",
-# every header value as its header wrote it, the level that of the folder it
+# Every brief and draft, one row each, in name order, its fields those of
+# BRIEF_ROW_FIELDS in that order, parted by HEADER_US: every header value as its header wrote it, the level that of the folder it
 # lies in and empty for one lying directly in the briefs folder. Those in no
 # level are rows too: the check shows them, and a brief waiting on one still
 # finds it rather than being told of a brief gone. The name is the file's, as
@@ -113,7 +168,7 @@ list_brief_rows() {
   entries="$(list_brief_entries "$plans")" || return 1
   while IFS="$HEADER_US" read -r level f; do
     [ -n "$f" ] || continue
-    rows+="$(basename "$f" .md)$HEADER_US$(read_header_fields "$f" "${BRIEF_FIELDS[@]}" "$DRAFT_FIELD" "$WRITER_FIELD")$HEADER_US$level"$'\n'
+    rows+="$(basename "$f" .md)$HEADER_US$(read_header_fields "$f" "${BRIEF_ROW_FIELDS[@]:1:${#BRIEF_ROW_FIELDS[@]}-2}")$HEADER_US$level"$'\n'
   done <<<"$entries"
   printf '%s' "$rows" | LC_ALL=C sort -s -t "$HEADER_US" -k1,1
 }

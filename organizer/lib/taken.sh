@@ -25,21 +25,24 @@
 # one. A mark whose brief is gone is left out: it names no places, so nothing
 # is worked on there, and the check already shows it as a problem.
 list_taken_briefs() {
-  local plans="$1" marks="$2" path rows held name summary after touches creates draft writer level places table=""
-  local -A held_by
+  local plans="$1" marks="$2" path rows row held name places table=""
+  local -A held_by fields
   shift 2
   for path in "$@"; do
     is_inside_root_path "$path" || { refuse_path_outside_note "$path" >&2; return 1; }
   done
   list_mark_holders "$marks" refuse_taken_mark_unreadable_note held_by || return 1
   rows="$(list_brief_rows "$plans")" || return 1
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
     [ -n "$name" ] && [ -n "${held_by[$name]+held}" ] || continue
-    if ! parse_flow_list "$touches" >/dev/null || ! parse_flow_list "$creates" >/dev/null; then
+    if ! parse_flow_list "${fields[touches]}" >/dev/null || ! parse_flow_list "${fields[creates]}" >/dev/null; then
       refuse_places_unreadable_note "$name" >&2
       return 1
     fi
-    places="$(derive_places "$touches" "$creates")"
+    places="$(derive_places "${fields[touches]}" "${fields[creates]}")"
     table+="$name$HEADER_US${held_by[$name]}$HEADER_US$places"$'\n'
   done <<<"$rows"
   if [ "$#" -gt 0 ]; then

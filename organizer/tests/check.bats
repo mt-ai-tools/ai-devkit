@@ -49,6 +49,17 @@ $(problem_missing_field_note thin creates)"
   [ "$output" = "$(problem_folded_summary_note folded)" ]
 }
 
+@test "a header value holding the rows' separator is refused once, naming the brief, never read shifted" {
+  brief p2-required one "One." "[]" "[aidk-plans]" "[]"
+  brief p2-required split "Half"$'\037'"half." "[]" "[aidk-plans]" "[]"
+  for command in check list; do
+    run --separate-stderr organizer "$command"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [ "$stderr" = "$(refuse_row_unreadable_note split)" ]
+  done
+}
+
 @test "an after name with no brief behind it is an error, never read as done" {
   brief p2-required waits "Waits." "[built-long-ago]" "[aidk-plans]" "[]"
   run organizer check

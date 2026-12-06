@@ -39,12 +39,16 @@ derive_left_standing() {
 # cannot be read, or a brief's writer cannot be. Either might be this session,
 # and a session told it leaves nothing would end without a word about it.
 list_left_briefs() {
-  local plans="$1" marks="$2" session="$3" rows held name summary after touches creates draft writer level lines=""
-  local -A held_by shown
+  local plans="$1" marks="$2" session="$3" rows row held name writer lines=""
+  local -A held_by shown fields
   is_session_id "$session" || { refuse_bad_session_note "$session" >&2; return 1; }
   list_mark_holders "$marks" refuse_left_mark_unreadable_note held_by || return 1
   rows="$(list_brief_rows "$plans")" || return 1
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
+    writer="${fields[$WRITER_FIELD]}"
     [ -n "$name" ] || continue
     if [ -n "$writer" ] && ! is_session_id "$writer"; then
       refuse_left_writer_unreadable_note "$name" >&2
@@ -54,7 +58,7 @@ list_left_briefs() {
     [ "$writer" = "$session" ] || [ "$held" = "$session" ] || continue
     [ -z "$held" ] || [ -z "${shown[$name]:-}" ] || continue
     shown[$name]=1
-    lines+="$name"$'\t'"$(derive_left_standing "$draft" "$level" "$held")"$'\n'
+    lines+="$name"$'\t'"$(derive_left_standing "${fields[$DRAFT_FIELD]}" "${fields[level]}" "$held")"$'\n'
   done <<<"$rows"
   printf '%s' "$lines"
 }

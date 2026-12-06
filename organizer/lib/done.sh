@@ -40,8 +40,9 @@ find_header_line() {
 # as it stood. A draft brief is never a waiter: its after list is not judged,
 # and one it does not hold must not refuse the finish.
 finish_brief() {
-  local plans="$1" marks="$2" brief="$3" file rows name summary after touches creates draft writer level items line hidden
+  local plans="$1" marks="$2" brief="$3" file rows row name after items line hidden
   local waiters=() hiddens=() i
+  local -A fields
   refuse_unknown_brief "$plans" "$brief" || return 1
   # Asked before anything changes: a finish that could not free the mark after
   # deleting the brief would leave a mark naming a brief that is gone.
@@ -49,15 +50,18 @@ finish_brief() {
   file="$(find_brief_file "$plans" "$brief")"
   rows="$(list_brief_rows "$plans")" || return 1
 
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
     [ -n "$name" ] && [ "$name" != "$brief" ] || continue
-    ! is_draft_value "$draft" || continue
-    if ! items="$(parse_flow_list "$after")"; then
+    ! is_draft_value "${fields[$DRAFT_FIELD]}" || continue
+    if ! items="$(parse_flow_list "${fields[after]}")"; then
       refuse_header_unreadable_note "$name" >&2
       return 1
     fi
     has_list_item "$items" "$brief" || continue
-    waiters+=("$(brief_path "$plans" "$level" "$name")")
+    waiters+=("$(brief_path "$plans" "${fields[level]}" "$name")")
   done <<<"$rows"
 
   for i in "${!waiters[@]}"; do

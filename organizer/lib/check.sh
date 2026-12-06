@@ -58,8 +58,14 @@ format_level_meanings() {
 # big work or small work on its own, and either can be wanted at any priority.
 # One in no level is a problem already.
 derive_brief_problems() {
-  local name summary after touches creates draft writer level field value items item list
-  IFS="$HEADER_US" read -r name summary after touches creates draft writer level <<<"$1"
+  local name summary draft writer level field value items item list
+  local -A fields
+  parse_brief_row "$1" fields || return 1
+  name="${fields[name]}"
+  summary="${fields[summary]}"
+  draft="${fields[$DRAFT_FIELD]}"
+  writer="${fields[$WRITER_FIELD]}"
+  level="${fields[level]}"
   is_brief_name "$name" || problem_row "$name" "$(problem_bad_name_note "$name")"
   [ -n "$level" ] || problem_row "$name" "$(problem_in_no_level_note "$name")"
   if [ -z "$summary" ]; then
@@ -82,7 +88,7 @@ derive_brief_problems() {
     return 0
   fi
   for field in after touches creates; do
-    value="${!field}"
+    value="${fields[$field]}"
     if [ -z "$value" ]; then
       problem_row "$name" "$(problem_missing_field_note "$name" "$field")"
       continue
@@ -109,12 +115,16 @@ derive_brief_problems() {
 # an edit gone wrong, and reading it as done would offer blocked work as ready.
 # A draft's after list is never judged; derive_brief_problems says why.
 derive_missing_after_problems() {
-  local rows="$1" names name summary after touches creates draft writer level items item list
-  names="$(cut -d "$HEADER_US" -f 1 <<<"$rows" | paste -sd, -)"
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
+  local rows="$1" names row name items item list
+  local -A fields
+  names="$(derive_brief_names "$rows" | paste -sd, -)" || return 1
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
     [ -n "$name" ] || continue
-    ! is_draft_value "$draft" || continue
-    items="$(parse_flow_list "$after")" || continue
+    ! is_draft_value "${fields[$DRAFT_FIELD]}" || continue
+    items="$(parse_flow_list "${fields[after]}")" || continue
     list=()
     IFS=, read -ra list <<<"$items"
     for item in "${list[@]}"; do
@@ -130,11 +140,15 @@ derive_missing_after_problems() {
 # reported rather than only the first found, and none of them is offered. A
 # draft's after list is read as empty, since it is never judged.
 derive_cycle_names() {
-  local rows="$1" name summary after touches creates draft writer level items
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
+  local rows="$1" row name items
+  local -A fields
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
     [ -n "$name" ] || continue
-    items="$(parse_flow_list "$after")" || items=""
-    ! is_draft_value "$draft" || items=""
+    items="$(parse_flow_list "${fields[after]}")" || items=""
+    ! is_draft_value "${fields[$DRAFT_FIELD]}" || items=""
     printf '%s%s%s\n' "$name" "$HEADER_US" "$items"
   done <<<"$rows" | awk -F "$HEADER_US" '
     { count++; name[count] = $1; known[$1] = 1; after[count] = $2 }
@@ -171,9 +185,13 @@ derive_cycle_problems() {
 # in no level is left out: it is never found by name, and is a problem of its
 # own already.
 derive_name_in_levels_problems() {
-  local rows="$1" name summary after touches creates draft writer level order=()
-  local -A levels_of
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
+  local rows="$1" row name level order=()
+  local -A levels_of fields
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
+    level="${fields[level]}"
     [ -n "$name" ] && [ -n "$level" ] || continue
     [ -n "${levels_of[$name]+found}" ] || order+=("$name")
     levels_of[$name]+="${levels_of[$name]:+, }$level"
@@ -207,11 +225,15 @@ derive_mark_problems() {
 # is already a problem, and looking would answer a question about a file the
 # brief has no business naming. A draft names no places that are judged.
 list_place_problems() {
-  local rows="$1" root="$2" name summary after touches creates draft writer level items item list
-  while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
+  local rows="$1" root="$2" row name items item list
+  local -A fields
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    name="${fields[name]}"
     [ -n "$name" ] || continue
-    ! is_draft_value "$draft" || continue
-    if items="$(parse_flow_list "$touches")"; then
+    ! is_draft_value "${fields[$DRAFT_FIELD]}" || continue
+    if items="$(parse_flow_list "${fields[touches]}")"; then
       list=()
       IFS=, read -ra list <<<"$items"
       for item in "${list[@]}"; do
@@ -219,7 +241,7 @@ list_place_problems() {
         [ -e "$root/$item" ] || problem_row "$name" "$(problem_touches_missing_note "$name" "$item")"
       done
     fi
-    if items="$(parse_flow_list "$creates")"; then
+    if items="$(parse_flow_list "${fields[creates]}")"; then
       list=()
       IFS=, read -ra list <<<"$items"
       for item in "${list[@]}"; do
@@ -240,7 +262,7 @@ list_place_problems() {
 list_problems() {
   local plans="$1" root="$2" marks="$3" rows row names mark_rows folders folder
   rows="$(list_brief_rows "$plans")" || return 1
-  names="$(cut -d "$HEADER_US" -f 1 <<<"$rows" | paste -sd, -)"
+  names="$(derive_brief_names "$rows" | paste -sd, -)" || return 1
   folders="$(list_unknown_level_folders "$plans")"
   while IFS= read -r folder; do
     [ -n "$folder" ] || continue

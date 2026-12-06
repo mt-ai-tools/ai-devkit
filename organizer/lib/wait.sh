@@ -20,11 +20,14 @@
 # The briefs' rows given, with the after list of the brief named replaced by
 # the comma-joined list given, every other row as it was.
 with_after_row() {
-  local rows="$1" brief="$2" items="$3" name summary after rest
-  while IFS="$HEADER_US" read -r name summary after rest; do
-    [ -n "$name" ] || continue
-    [ "$name" != "$brief" ] || after="$(format_flow_list "$items")"
-    printf '%s%s%s%s%s%s%s\n' "$name" "$HEADER_US" "$summary" "$HEADER_US" "$after" "$HEADER_US" "$rest"
+  local rows="$1" brief="$2" items="$3" row
+  local -A fields
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    parse_brief_row "$row" fields || return 1
+    [ -n "${fields[name]}" ] || continue
+    [ "${fields[name]}" != "$brief" ] || fields[after]="$(format_flow_list "$items")"
+    format_brief_row fields
   done <<<"$rows"
 }
 
@@ -87,7 +90,8 @@ write_wait() {
   ! has_list_item "$items" "$on" || return 0
   items="${items:+$items,}$on"
   rows="$(list_brief_rows "$plans")" || return 1
-  if has_list_item "$(derive_cycle_names "$(with_after_row "$rows" "$brief" "$items")" | paste -sd, -)" "$brief"; then
+  rows="$(with_after_row "$rows" "$brief" "$items")" || return 1
+  if has_list_item "$(derive_cycle_names "$rows" | paste -sd, -)" "$brief"; then
     refuse_wait_cycle_note "$brief" "$on" >&2
     return 1
   fi

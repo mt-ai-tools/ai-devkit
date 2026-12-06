@@ -180,6 +180,10 @@ refuse_header_unreadable_note() {
   printf '%s: its after list cannot be read, so no brief was changed.\n' "$1"
 }
 
+refuse_row_unreadable_note() {
+  printf '%s: a header value holds a character the organizer cannot read (the control character 0x1F), so the briefs cannot be read until it is taken out.\n' "$1"
+}
+
 # --- Refusals of a new draft: nothing is written.
 
 refuse_no_level_folder_note() {

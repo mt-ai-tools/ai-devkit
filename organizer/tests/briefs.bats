@@ -26,6 +26,17 @@ when-ready${us}When.${us}[]${us}[aidk-plans]${us}[]${us}${us}${us}p3-conditional
   [ "$output" = "$expected" ]
 }
 
+@test "a row is read by field name, and one whose fields do not count is refused, never read shifted" {
+  local -A fields
+  parse_brief_row "an-item${us}Item.${us}${us}${us}${us}true${us}session-1${us}" fields
+  [ "${fields[name]}" = an-item ]
+  [ "${fields[$DRAFT_FIELD]}" = true ]
+  [ "${fields[$WRITER_FIELD]}" = session-1 ]
+  [ -z "${fields[level]}" ]
+  run parse_brief_row "an-item${us}Item.${us}x${us}${us}${us}${us}true${us}session-1${us}p3-conditional" fields
+  [ "$status" -eq 1 ]
+}
+
 @test "a level folder that cannot be listed is refused, never read as holding none" {
   brief p2-required file-trash "Trash." "[]" "[aidk-plans]" "[]"
   chmod 000 "$plans/p2-required"
