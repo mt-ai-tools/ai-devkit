@@ -25,18 +25,13 @@
 # one. A mark whose brief is gone is left out: it names no places, so nothing
 # is worked on there, and the check already shows it as a problem.
 list_taken_briefs() {
-  local plans="$1" marks="$2" path rows brief held since name summary after touches creates draft writer level places table=""
+  local plans="$1" marks="$2" path rows held name summary after touches creates draft writer level places table=""
   local -A held_by
   shift 2
   for path in "$@"; do
     is_inside_root_path "$path" || { refuse_path_outside_note "$path" >&2; return 1; }
   done
-  rows="$(list_mark_rows "$marks")" || return 1
-  while IFS="$HEADER_US" read -r brief held since; do
-    [ -n "$brief" ] || continue
-    is_session_id "$held" || { refuse_taken_mark_unreadable_note "$brief" >&2; return 1; }
-    held_by[$brief]="$held"
-  done <<<"$rows"
+  list_mark_holders "$marks" refuse_taken_mark_unreadable_note held_by || return 1
   rows="$(list_brief_rows "$plans")" || return 1
   while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
     [ -n "$name" ] && [ -n "${held_by[$name]+held}" ] || continue

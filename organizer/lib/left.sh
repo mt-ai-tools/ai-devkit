@@ -39,15 +39,10 @@ derive_left_standing() {
 # cannot be read, or a brief's writer cannot be. Either might be this session,
 # and a session told it leaves nothing would end without a word about it.
 list_left_briefs() {
-  local plans="$1" marks="$2" session="$3" rows brief held since name summary after touches creates draft writer level lines=""
+  local plans="$1" marks="$2" session="$3" rows held name summary after touches creates draft writer level lines=""
   local -A held_by shown
   is_session_id "$session" || { refuse_bad_session_note "$session" >&2; return 1; }
-  rows="$(list_mark_rows "$marks")" || return 1
-  while IFS="$HEADER_US" read -r brief held since; do
-    [ -n "$brief" ] || continue
-    is_session_id "$held" || { refuse_left_mark_unreadable_note "$brief" >&2; return 1; }
-    held_by[$brief]="$held"
-  done <<<"$rows"
+  list_mark_holders "$marks" refuse_left_mark_unreadable_note held_by || return 1
   rows="$(list_brief_rows "$plans")" || return 1
   while IFS="$HEADER_US" read -r name summary after touches creates draft writer level; do
     [ -n "$name" ] || continue

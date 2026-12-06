@@ -116,6 +116,22 @@ list_mark_rows() {
   done | LC_ALL=C sort
 }
 
+# Every mark's holder, put into the associative array named third, keyed by
+# brief. Refused with the given note, said on stderr with the brief's name,
+# where a holder cannot be read: whoever asks would read a brief left out as
+# one nobody holds. Taken and left read the marks this one way and differ only
+# in the words of that refusal, so the note is theirs to pass.
+list_mark_holders() {
+  local dir="$1" unreadable_note="$2" mark_rows mark_brief mark_held mark_since
+  local -n holders="$3"
+  mark_rows="$(list_mark_rows "$dir")" || return 1
+  while IFS="$HEADER_US" read -r mark_brief mark_held mark_since; do
+    [ -n "$mark_brief" ] || continue
+    is_session_id "$mark_held" || { "$unreadable_note" "$mark_brief" >&2; return 1; }
+    holders[$mark_brief]="$mark_held"
+  done <<<"$mark_rows"
+}
+
 # The briefs one session holds, one line each as "<brief><TAB><age>", in name
 # order, the age as of the given stamp; nothing where it holds none. A tab
 # parts the two because the lines leave the organizer for whatever runs it,
