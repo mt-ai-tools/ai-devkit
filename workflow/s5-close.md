@@ -77,3 +77,10 @@ Do:
 - Where any is left unbuilt and taken by nobody else, the session
   names it and its next step. The operator decides whether the
   session builds it or ends.
+- The session ends its report with "It's safe to close this
+  session." only when everything it changed is committed, every
+  leftover is written down, no command it started is still running,
+  and every review it started has finished with nothing it found left
+  open; where any is not so, it says which instead. It judges this
+  alone: in a shared checkout no code can tell whose uncommitted
+  changes are whose.
