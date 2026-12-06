@@ -16,11 +16,12 @@ a brief points here.
 When: the session starts the brief-writer.
 Do:
 - Check it was handed: the subject; the operator's yes, in their own
-  words where the session has them; the level; the session's id; every choice the operator already settled, with
-  its date and their words; the brief's name, where one was given
-  (a draft's name, where the yes was to write out a draft; the
-  brief's own name, where the yes was to rewrite one); and
-  which briefs must now wait on this one, where the yes said so.
+  words where the session has them; the level; the session's id; every
+  choice the operator already settled, with its date and their words;
+  the brief's name, where one was given (a draft's name, where the yes
+  was to write out a draft; the brief's own name, where the yes was to
+  rewrite one); and which briefs must now wait on this one, where the
+  yes said so.
 - Take the project root as the folder it was started in.
 - Where the kit was not named, find it through this file: the
   project links it in from the kit. Where that link leads into no
@@ -81,10 +82,10 @@ Do:
   move it to the level handed with a plain move, not one through
   version control. Keep the draft's written-by line: the session
   that first wrote the draft stays its writer.
-- Where the yes was to rewrite a brief of that name, write over it
-  in place. Keep every built mark and its written-by line. Keep every answer the operator
-  settled; one the code has made untrue is not dropped, it is
-  reported.
+- Where the yes was to rewrite a brief of that name, write over it in
+  place. Keep every built mark and its written-by line. Keep every
+  answer the operator settled; one the code has made untrue is not
+  dropped, it is reported.
 - Where the name stands nowhere, write a new file in the level,
   under the name the operator gave, or else one it chooses that
   says the subject, in lower-case letters, digits and hyphens. A
@@ -110,13 +111,12 @@ Don't:
 ## The shape
 When: writing the brief.
 Do, in this order, and nothing else:
-1. Header: summary (one line saying what the brief makes true),
-   after, touches, creates; all four
-   always present, then written-by, every list in [...] form, an empty one written
-   []. Touches and creates are paths from the project root; every
-   touches path exists; every creates path has an existing parent
-   folder. After names only whole briefs that truly must land
-   first, never a step or a phase.
+1. Header: summary (one line saying what the brief makes true), after,
+   touches, creates; all four always present, then written-by, every
+   list in [...] form, an empty one written []. Touches and creates
+   are paths from the project root; every touches path exists; every
+   creates path has an existing parent folder. After names only whole
+   briefs that truly must land first, never a step or a phase.
 2. `# ` and the title: one line, in plain words.
 3. `## Why`: the problem, with an everyday example: who does what,
    and what goes wrong.
