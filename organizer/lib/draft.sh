@@ -68,16 +68,17 @@ format_draft() {
 # Write a new draft by that name into that level, from what stdin hands in,
 # written by that session, and print the path written.
 #
-# Refused, writing nothing, where the level is none of the kit's, the name is
-# no brief's name, the session is no session id, the level folder is missing, the name already stands in any
-# level or directly in the briefs folder, or what was handed in has no summary
-# the header can hold or no title. The level and the name are judged first,
-# before any path is built from them, so a value such as `../x` never reaches
-# the filesystem; stdin is read only once they and the session are judged, so
-# a refusal of any never waits on it. A missing level folder is refused, never made:
-# the levels are made by hand, and one made here from a typo would be a
-# folder the check then shows as no level. A name standing elsewhere is
-# refused, since by-name operations could not tell two files apart.
+# Refused, writing nothing, where the level is none of the kit's, the name
+# is no brief's name, the session is no session id, the level folder is
+# missing, the name already stands in any level or directly in the briefs
+# folder, or what was handed in has no summary the header can hold or no
+# title. The level and the name are judged first, before any path is built
+# from them, so a value such as `../x` never reaches the filesystem; stdin
+# is read only once they and the session are judged, so a refusal of any
+# never waits on it. A missing level folder is refused, never made: the
+# levels are made by hand, and one made here from a typo would be a folder
+# the check then shows as no level. A name standing elsewhere is refused,
+# since by-name operations could not tell two files apart.
 write_draft() {
   local plans="$1" level="$2" name="$3" session="$4" levels input summary text file
   is_level_name "$level" || { refuse_bad_level_note "$level" "$(format_level_meanings)" >&2; return 1; }
