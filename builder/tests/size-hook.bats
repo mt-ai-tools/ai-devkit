@@ -31,44 +31,57 @@ event() {
 @test "a builder past the line is told it has grown long, with its size" {
   reply 120000
   reply 250000
-  run --separate-stderr bash -c "printf '%s' '$(event builder)' | '$hook'"
+  sent="$(event builder)"
+  run --separate-stderr bash -c "printf '%s' '$sent' | '$hook'"
   [ "$status" -eq 0 ]
-  [ "$(jq -r .hookSpecificOutput.additionalContext <<<"$output")" = "$(size_hook_long_note 250000)" ]
-  [ "$(jq -r .hookSpecificOutput.hookEventName <<<"$output")" = "PostToolUse" ]
+  note="$(size_hook_long_note 250000)"
+  context="$(jq -r .hookSpecificOutput.additionalContext <<<"$output")"
+  [ "$context" = "$note" ]
+  event_name="$(jq -r .hookSpecificOutput.hookEventName <<<"$output")"
+  [ "$event_name" = "PostToolUse" ]
 }
 
 @test "the note comes again on the next tool while the builder is still long" {
   reply 250000
-  run bash -c "printf '%s' '$(event builder)' | '$hook'"
+  sent="$(event builder)"
+  run bash -c "printf '%s' '$sent' | '$hook'"
   reply 260000
-  run bash -c "printf '%s' '$(event builder)' | '$hook'"
-  [ "$(jq -r .hookSpecificOutput.additionalContext <<<"$output")" = "$(size_hook_long_note 260000)" ]
+  sent="$(event builder)"
+  run bash -c "printf '%s' '$sent' | '$hook'"
+  note="$(size_hook_long_note 260000)"
+  context="$(jq -r .hookSpecificOutput.additionalContext <<<"$output")"
+  [ "$context" = "$note" ]
 }
 
 @test "a builder exactly at the line is told nothing" {
   reply 200000
-  run bash -c "printf '%s' '$(event builder)' | '$hook'"
+  sent="$(event builder)"
+  run bash -c "printf '%s' '$sent' | '$hook'"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
 
 @test "another agent past the line is told nothing" {
   reply 250000
-  run bash -c "printf '%s' '$(event reviewer)' | '$hook'"
+  sent="$(event reviewer)"
+  run bash -c "printf '%s' '$sent' | '$hook'"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
 
 @test "the session's own tools are told nothing" {
-  run bash -c "printf '%s' '$(event)' | '$hook'"
+  sent="$(event)"
+  run bash -c "printf '%s' '$sent' | '$hook'"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
 
 @test "a builder with no transcript is reported to the operator, not passed as short" {
   rm "$agent_transcript"
-  run --separate-stderr bash -c "printf '%s' '$(event builder)' | '$hook'"
+  sent="$(event builder)"
+  run --separate-stderr bash -c "printf '%s' '$sent' | '$hook'"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(size_hook_no_transcript_note "$agent_transcript")" ]
+  note="$(size_hook_no_transcript_note "$agent_transcript")"
+  [ "$stderr" = "$note" ]
 }

@@ -8,7 +8,7 @@ bats_require_minimum_version 1.5.0
 setup() {
   script="$BATS_TEST_DIRNAME/../bin/break-check.sh"
   . "$BATS_TEST_DIRNAME/../lib/words.sh"
-  cd "$BATS_TEST_TMPDIR"
+  cd "$BATS_TEST_TMPDIR" || return
   target="$BATS_TEST_TMPDIR/code.txt"
   printf 'answer = 42\nother = 1\n' >"$target"
   chmod 640 "$target"
@@ -35,14 +35,17 @@ check() {
 }
 
 file_untouched() {
-  cmp -s "$target" "$BATS_TEST_TMPDIR/before" && [ -n "$(find "$target" -perm 640)" ]
+  local mode_kept
+  mode_kept="$(find "$target" -perm 640)"
+  cmp -s "$target" "$BATS_TEST_TMPDIR/before" && [ -n "$mode_kept" ]
 }
 
 @test "a break the named test catches is red, and the file is put back" {
   command_catching_break "the answer is kept"
   check "the answer is kept"
   [ "$status" -eq 0 ]
-  [ "$output" = "$(break_check_red_note "the answer is kept" "$target")" ]
+  note="$(break_check_red_note "the answer is kept" "$target")"
+  [ "$output" = "$note" ]
   file_untouched
 }
 
@@ -50,7 +53,8 @@ file_untouched() {
   command_saying 0 "all passed"
   check "the answer is kept"
   [ "$status" -eq 1 ]
-  [ "$output" = "$(break_check_green_note "$target" "the answer is kept")" ]
+  note="$(break_check_green_note "$target" "the answer is kept")"
+  [ "$output" = "$note" ]
   file_untouched
 }
 
@@ -58,7 +62,8 @@ file_untouched() {
   command_saying 1 "error TS2345: the build broke"
   check "the answer is kept"
   [ "$status" -eq 1 ]
-  [ "${lines[0]}" = "$(break_check_other_failure_note "$target" "the answer is kept")" ]
+  note="$(break_check_other_failure_note "$target" "the answer is kept")"
+  [ "${lines[0]}" = "$note" ]
   [ "${lines[1]}" = "error TS2345: the build broke" ]
   file_untouched
 }
@@ -98,7 +103,8 @@ file_untouched() {
   command_saying 1 "src/commands/contract.test.ts(31,54): error TS2344: Type 'x' does not satisfy the constraint"
   check "commands/contract.test.ts:31"
   [ "$status" -eq 0 ]
-  [ "$output" = "$(break_check_red_note "commands/contract.test.ts:31" "$target")" ]
+  note="$(break_check_red_note "commands/contract.test.ts:31" "$target")"
+  [ "$output" = "$note" ]
   file_untouched
 }
 
@@ -115,7 +121,8 @@ file_untouched() {
   command_saying 1 "src/commands/contract.test.ts(30,54): error TS2344: no"
   check "src/commands/contract.test.ts:31"
   [ "$status" -eq 1 ]
-  [ "${lines[0]}" = "$(break_check_other_failure_note "$target" "src/commands/contract.test.ts:31")" ]
+  note="$(break_check_other_failure_note "$target" "src/commands/contract.test.ts:31")"
+  [ "${lines[0]}" = "$note" ]
 }
 
 @test "a type error in a file whose name only ends in the test file's name is not red" {
@@ -137,6 +144,7 @@ file_untouched() {
 }
 
 @test "the file is put back when the run is interrupted" {
+  # shellcheck disable=SC2016 # The stand-in's own bash expands $PPID, to the break check that runs it.
   printf '#!/usr/bin/env bash\ngrep -q "answer = 0" "%s" && touch "%s"\nkill -TERM "$PPID"\nsleep 1\n' "$target" "$ran" >"$BATS_TEST_TMPDIR/test-command"
   chmod +x "$BATS_TEST_TMPDIR/test-command"
   check "the answer is kept"
@@ -165,7 +173,8 @@ file_untouched() {
   printf '#!/usr/bin/env bash\ncp "%s" "%s/seen"\nexit 0\n' "$target" "$BATS_TEST_TMPDIR" >"$BATS_TEST_TMPDIR/test-command"
   chmod +x "$BATS_TEST_TMPDIR/test-command"
   run "$script" "$target" $'a & b/c\nend' $'x & \\1\nend' "a test" -- "$BATS_TEST_TMPDIR/test-command"
-  [ "$(cat "$BATS_TEST_TMPDIR/seen"; printf x)" = $'x & \\1\nend\n\nx' ]
+  seen="$(cat "$BATS_TEST_TMPDIR/seen"; printf x)"
+  [ "$seen" = $'x & \\1\nend\n\nx' ]
   cmp -s "$target" "$BATS_TEST_TMPDIR/before"
 }
 
@@ -175,7 +184,8 @@ file_untouched() {
   command_saying 0 "ran"
   check "the answer is kept"
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(break_check_old_text_count_note "$target" 2)" ]
+  note="$(break_check_old_text_count_note "$target" 2)"
+  [ "$stderr" = "$note" ]
   [ ! -e "$ran" ]
   cmp -s "$target" "$BATS_TEST_TMPDIR/before"
 }
@@ -184,7 +194,8 @@ file_untouched() {
   command_saying 0 "ran"
   run --separate-stderr "$script" "$target" "nowhere" "x" "a test" -- "$BATS_TEST_TMPDIR/test-command"
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(break_check_old_text_count_note "$target" 0)" ]
+  note="$(break_check_old_text_count_note "$target" 0)"
+  [ "$stderr" = "$note" ]
   [ ! -e "$ran" ]
   file_untouched
 }
@@ -193,13 +204,15 @@ file_untouched() {
   command_saying 0 "ran"
   run --separate-stderr "$script" "$BATS_TEST_TMPDIR/absent" "a" "b" "a test" -- "$BATS_TEST_TMPDIR/test-command"
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(break_check_missing_file_note "$BATS_TEST_TMPDIR/absent")" ]
+  note="$(break_check_missing_file_note "$BATS_TEST_TMPDIR/absent")"
+  [ "$stderr" = "$note" ]
   [ ! -e "$ran" ]
 }
 
 @test "a call without the command after -- is refused with the usage" {
   run --separate-stderr "$script" "$target" "answer = 42" "answer = 0" "a test"
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(break_check_usage_note)" ]
+  note="$(break_check_usage_note)"
+  [ "$stderr" = "$note" ]
   file_untouched
 }

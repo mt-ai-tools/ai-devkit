@@ -45,13 +45,15 @@ described() {
   run --separate-stderr "$step" "$workflow"
   [ "$status" -eq 2 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(workflow_file_undescribed_note "$workflow/s2-route.md")" ]
+  note="$(workflow_file_undescribed_note "$workflow/s2-route.md")"
+  [ "$stderr" = "$note" ]
 }
 
 @test "a missing workflow folder refuses, naming it" {
   run --separate-stderr "$step" "$BATS_TEST_TMPDIR/nowhere"
   [ "$status" -eq 2 ]
-  [ "$stderr" = "$(no_workflow_note "$BATS_TEST_TMPDIR/nowhere")" ]
+  note="$(no_workflow_note "$BATS_TEST_TMPDIR/nowhere")"
+  [ "$stderr" = "$note" ]
 }
 
 @test "every file of the kit's own workflow has a description" {

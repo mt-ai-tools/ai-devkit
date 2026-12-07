@@ -52,7 +52,8 @@ copy_kit() {
   rm -r "$kit/workflow"
   run --separate-stderr bash -c "printf '{}' | '$copied_hook'"
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"$(turn_refused_note)"* ]]
+  note="$(turn_refused_note)"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 @test "the project's conventions folder is named when it holds entries" {
@@ -77,7 +78,8 @@ copy_kit() {
   run --separate-stderr bash -c "printf '{}' | '$hook'"
   [ "$status" -eq 2 ]
   [[ "$stderr" == *"AIDK_CONVENTIONS is set to $CLAUDE_PROJECT_DIR/docs/no-such-folder"* ]]
-  [[ "$stderr" == *"$(turn_refused_note)"* ]]
+  note="$(turn_refused_note)"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 @test "a project without a conventions folder gets no pointer" {
@@ -90,8 +92,10 @@ copy_kit() {
   copy_kit
   run --separate-stderr bash -c "printf '{}' | '$copied_hook'"
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"$(no_rules_note "")"* ]]
-  [[ "$stderr" == *"$(turn_refused_note)"* ]]
+  note="$(no_rules_note "")"
+  [[ "$stderr" == *"$note"* ]]
+  note="$(turn_refused_note)"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 @test "a rules folder holding no rule files refuses the turn" {
@@ -100,8 +104,10 @@ copy_kit() {
   printf 'not a rule\n' >"$kit/presets/rules/README.md"
   run --separate-stderr bash -c "printf '{}' | '$copied_hook'"
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"$(no_rules_note "$kit/presets/rules")"* ]]
-  [[ "$stderr" == *"$(turn_refused_note)"* ]]
+  note="$(no_rules_note "$kit/presets/rules")"
+  [[ "$stderr" == *"$note"* ]]
+  note="$(turn_refused_note)"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 @test "a missing shapes folder refuses the turn" {
@@ -109,8 +115,10 @@ copy_kit() {
   rm -r "$kit/presets/shapes"
   run --separate-stderr bash -c "printf '{}' | '$copied_hook'"
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"$(no_shapes_note "$kit/presets/shapes")"* ]]
-  [[ "$stderr" == *"$(turn_refused_note)"* ]]
+  note="$(no_shapes_note "$kit/presets/shapes")"
+  [[ "$stderr" == *"$note"* ]]
+  note="$(turn_refused_note)"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 @test "a step that crashes refuses the turn" {
@@ -118,7 +126,8 @@ copy_kit() {
   printf '#!/usr/bin/env bash\nexit 1\n' >"$kit/injector/steps/conventions-pointer.sh"
   run --separate-stderr bash -c "printf '{}' | '$copied_hook'"
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"$(turn_refused_note)"* ]]
+  note="$(turn_refused_note)"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 @test "a shared reader that cannot be loaded refuses the turn" {
@@ -126,7 +135,8 @@ copy_kit() {
   rm "$kit/lib/readers/collection.sh"
   run --separate-stderr bash -c "printf '{}' | '$copied_hook'"
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"$(turn_refused_note)"* ]]
+  note="$(turn_refused_note)"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 @test "a missing refusal wording still refuses the turn" {
@@ -165,7 +175,10 @@ copy_kit() {
   printf 'AIDK_RULES=no-such-folder\n' >"$project/aidk-config.env"
   run --separate-stderr bash -c "printf '{}' | CLAUDE_PROJECT_DIR='$project' '$hook'"
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"$(config_path_missing_note 1 AIDK_RULES "$project/no-such-folder")"* ]]
-  [[ "$stderr" == *"$(turn_refused_note)"* ]]
-  [[ "$stderr" != *"$(no_rules_note "")"* ]]
+  note="$(config_path_missing_note 1 AIDK_RULES "$project/no-such-folder")"
+  [[ "$stderr" == *"$note"* ]]
+  note="$(turn_refused_note)"
+  [[ "$stderr" == *"$note"* ]]
+  note="$(no_rules_note "")"
+  [[ "$stderr" != *"$note"* ]]
 }

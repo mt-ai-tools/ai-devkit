@@ -53,15 +53,18 @@ teardown() {
   run --separate-stderr list_collection_entries "$dir"
   [ "$status" -ne 0 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$dir")" ]
+  note="$(collection_unreadable_note "$dir")"
+  [ "$stderr" = "$note" ]
   run --separate-stderr collection_has_entries "$dir"
   [ "$status" -eq 2 ]
-  [ "$stderr" = "$(collection_unreadable_note "$dir")" ]
+  note="$(collection_unreadable_note "$dir")"
+  [ "$stderr" = "$note" ]
 }
 
 @test "a file where the folder should be is refused too" {
   printf 'not a folder\n' >"$BATS_TEST_TMPDIR/file"
   run --separate-stderr list_collection_entries "$BATS_TEST_TMPDIR/file"
   [ "$status" -ne 0 ]
-  [ "$stderr" = "$(collection_unreadable_note "$BATS_TEST_TMPDIR/file")" ]
+  note="$(collection_unreadable_note "$BATS_TEST_TMPDIR/file")"
+  [ "$stderr" = "$note" ]
 }

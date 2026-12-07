@@ -38,7 +38,8 @@ turn() {
   reply 300000
   turn "$transcript"
   [ "$status" -eq 0 ]
-  [ "$output" = "$(compact_hook_note 300000)" ]
+  note="$(compact_hook_note 300000)"
+  [ "$output" = "$note" ]
 }
 
 @test "a session short of the line is told nothing" {
@@ -68,7 +69,8 @@ turn() {
   printf '{"type":"system","subtype":"compact_boundary"}\n' >>"$transcript"
   reply 170000
   turn "$transcript"
-  [ "$output" = "$(compact_hook_note 170000)" ]
+  note="$(compact_hook_note 170000)"
+  [ "$output" = "$note" ]
 }
 
 @test "a session exactly at the line is told nothing" {
@@ -80,7 +82,8 @@ turn() {
 @test "a session one past the line is told" {
   reply 160001
   turn "$transcript"
-  [ "$output" = "$(compact_hook_note 160001)" ]
+  note="$(compact_hook_note 160001)"
+  [ "$output" = "$note" ]
 }
 
 @test "a subagent's turn is left out" {
@@ -95,7 +98,8 @@ turn() {
   printf '{"type":"assistant","message":{"usa' >>"$transcript"
   turn "$transcript"
   [ "$status" -eq 0 ]
-  [ "$output" = "$(compact_hook_note 260000)" ]
+  note="$(compact_hook_note 260000)"
+  [ "$output" = "$note" ]
 }
 
 @test "a reply followed by more than the end that is read first is still found" {
@@ -103,7 +107,8 @@ turn() {
   head -c "$((TRANSCRIPT_TAIL_BYTES + 1000))" /dev/zero | tr '\0' 'x' >>"$transcript"
   printf '\n' >>"$transcript"
   turn "$transcript"
-  [ "$output" = "$(compact_hook_note 270000)" ]
+  note="$(compact_hook_note 270000)"
+  [ "$output" = "$note" ]
 }
 
 @test "a session with no transcript written yet is told nothing" {
@@ -117,5 +122,6 @@ turn() {
   run --separate-stderr bash -c "printf '%s' '{\"hook_event_name\":\"UserPromptSubmit\",\"session_id\":\"s1\"}' | '$hook'"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(compact_hook_no_transcript_note)" ]
+  note="$(compact_hook_no_transcript_note)"
+  [ "$stderr" = "$note" ]
 }

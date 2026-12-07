@@ -58,5 +58,6 @@ teardown() {
   run --separate-stderr "$pointer" "$BATS_TEST_TMPDIR/conventions"
   [ "$status" -ne 0 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$BATS_TEST_TMPDIR/conventions")" ]
+  note="$(collection_unreadable_note "$BATS_TEST_TMPDIR/conventions")"
+  [ "$stderr" = "$note" ]
 }

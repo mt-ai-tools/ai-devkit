@@ -19,7 +19,7 @@ setup() {
   mkdir "$project"
   export CLAUDE_PROJECT_DIR="$project"
   mkdir "$BATS_TEST_TMPDIR/elsewhere"
-  cd "$BATS_TEST_TMPDIR/elsewhere"
+  cd "$BATS_TEST_TMPDIR/elsewhere" || return
   config="$project/aidk-config.env"
   example="$BATS_TEST_DIRNAME/../../aidk-config.env.example"
   us=$'\037'
@@ -42,7 +42,8 @@ default_paths() {
 @test "no file means every key is its default" {
   run list_config_paths
   [ "$status" -eq 0 ]
-  [ "$output" = "$(default_paths)" ]
+  paths="$(default_paths)"
+  [ "$output" = "$paths" ]
 }
 
 # No folder is made first: the example sets nothing until a line is
@@ -51,7 +52,8 @@ default_paths() {
   cp "$example" "$config"
   run list_config_paths
   [ "$status" -eq 0 ]
-  [ "$output" = "$(default_paths)" ]
+  paths="$(default_paths)"
+  [ "$output" = "$paths" ]
 }
 
 @test "the example's commented settings are the reader's defaults" {
@@ -104,7 +106,8 @@ default_paths() {
   printf '# where the plans are\n\nAIDK_PLANS=plans\n# what follows is wrong\nAIDK_TYPO=x\n' >"$config"
   run --separate-stderr list_config_paths
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_unknown_key_note 5 AIDK_TYPO)" ]
+  note="$(config_unknown_key_note 5 AIDK_TYPO)"
+  [ "$stderr" = "$note" ]
   printf '# where the plans are\n\nAIDK_PLANS=plans\n' >"$config"
   run get_config_path AIDK_PLANS
   [ "$status" -eq 0 ]
@@ -124,18 +127,21 @@ default_paths() {
   run --separate-stderr list_config_paths
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(config_unknown_key_note 2 AIDK_RULEZ)" ]
+  note="$(config_unknown_key_note 2 AIDK_RULEZ)"
+  [ "$stderr" = "$note" ]
 }
 
 @test "an unknown token is refused, naming the token" {
   printf 'AIDK_PLANS={root}/plans\n' >"$config"
   run --separate-stderr list_config_paths
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_unknown_token_note 1 AIDK_PLANS '{root}')" ]
+  note="$(config_unknown_token_note 1 AIDK_PLANS '{root}')"
+  [ "$stderr" = "$note" ]
   printf 'AIDK_PLANS={ai-devkit/plans\n' >"$config"
   run --separate-stderr list_config_paths
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_unknown_token_note 1 AIDK_PLANS '{ai-devkit/plans')" ]
+  note="$(config_unknown_token_note 1 AIDK_PLANS '{ai-devkit/plans')"
+  [ "$stderr" = "$note" ]
 }
 
 @test "a line that is not a setting is refused, naming its line" {
@@ -143,7 +149,8 @@ default_paths() {
     printf '# first\n%s\n' "$line" >"$config"
     run --separate-stderr list_config_paths
     [ "$status" -eq 1 ]
-    [ "$stderr" = "$(config_not_a_setting_note 2)" ]
+    note="$(config_not_a_setting_note 2)"
+    [ "$stderr" = "$note" ]
   done
 }
 
@@ -152,7 +159,8 @@ default_paths() {
     printf '%s=plans\n' "$key" >"$config"
     run --separate-stderr list_config_paths
     [ "$status" -eq 1 ]
-    [ "$stderr" = "$(config_bad_key_note 1 "$key")" ]
+    note="$(config_bad_key_note 1 "$key")"
+    [ "$stderr" = "$note" ]
   done
 }
 
@@ -160,12 +168,14 @@ default_paths() {
   printf 'AIDK_PLANS=\n' >"$config"
   run --separate-stderr list_config_paths
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_empty_value_note 1 AIDK_PLANS)" ]
+  note="$(config_empty_value_note 1 AIDK_PLANS)"
+  [ "$stderr" = "$note" ]
   for value in ' plans' 'plans ' $'plans\r'; do
     printf 'AIDK_PLANS=%s\n' "$value" >"$config"
     run --separate-stderr list_config_paths
     [ "$status" -eq 1 ]
-    [ "$stderr" = "$(config_padded_value_note 1 AIDK_PLANS)" ]
+    note="$(config_padded_value_note 1 AIDK_PLANS)"
+    [ "$stderr" = "$note" ]
   done
 }
 
@@ -175,8 +185,10 @@ default_paths() {
     printf 'AIDK_PLANS=%s\n' "$value" >"$config"
     run --separate-stderr list_config_paths
     [ "$status" -eq 1 ]
-    [ "$stderr" = "$(config_shell_value_note 1 AIDK_PLANS)" ]
+    note="$(config_shell_value_note 1 AIDK_PLANS)"
+    [ "$stderr" = "$note" ]
   done
+  # shellcheck disable=SC2016 # The file holds these as text, which the reader must never run.
   printf '$(touch %s)\n`touch %s`\n' "$marker" "$marker" >"$config"
   run list_config_paths
   [ "$status" -eq 1 ]
@@ -188,7 +200,8 @@ default_paths() {
   printf 'AIDK_PLANS=plans\n\nAIDK_PLANS=other-plans\n' >"$config"
   run --separate-stderr list_config_paths
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_key_twice_note 3 AIDK_PLANS 1)" ]
+  note="$(config_key_twice_note 3 AIDK_PLANS 1)"
+  [ "$stderr" = "$note" ]
 }
 
 @test "a set path that does not exist is refused, naming key and path" {
@@ -196,7 +209,8 @@ default_paths() {
   run --separate-stderr list_config_paths
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(config_path_missing_note 1 AIDK_CONVENTIONS "$project/convetions")" ]
+  note="$(config_path_missing_note 1 AIDK_CONVENTIONS "$project/convetions")"
+  [ "$stderr" = "$note" ]
 }
 
 @test "a default whose folder is missing is reported, not refused" {
@@ -211,7 +225,8 @@ default_paths() {
   mkdir "$config"
   run --separate-stderr list_config_paths
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_unreadable_note "$config")" ]
+  note="$(config_unreadable_note "$config")"
+  [ "$stderr" = "$note" ]
 }
 
 @test "one key's path is handed back alone" {
@@ -227,13 +242,15 @@ default_paths() {
   run --separate-stderr get_config_path AIDK_CONVENTIONS
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(config_path_missing_note 1 AIDK_REVIEW "$project/revew")" ]
+  note="$(config_path_missing_note 1 AIDK_REVIEW "$project/revew")"
+  [ "$stderr" = "$note" ]
 }
 
 @test "a key the kit does not read cannot be asked for" {
   run --separate-stderr get_config_path AIDK_NOTHING
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_unasked_key_note AIDK_NOTHING)" ]
+  note="$(config_unasked_key_note AIDK_NOTHING)"
+  [ "$stderr" = "$note" ]
 }
 
 @test "one line parses to its setting, or to nothing for a comment" {
@@ -245,7 +262,8 @@ default_paths() {
   [ -z "$output" ]
   run --separate-stderr parse_config_line 4 'AIDK_PLANS'
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_not_a_setting_note 4)" ]
+  note="$(config_not_a_setting_note 4)"
+  [ "$stderr" = "$note" ]
 }
 
 @test "the text parses to its settings in order, numbered by line" {
@@ -254,7 +272,8 @@ default_paths() {
   [ "$output" = "2${us}AIDK_REVIEW${us}n"$'\n'"3${us}AIDK_PLANS${us}p" ]
   run --separate-stderr parse_config_settings <<<$'AIDK_REVIEW=n\nAIDK_REVIEW=m'
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(config_key_twice_note 2 AIDK_REVIEW 1)" ]
+  note="$(config_key_twice_note 2 AIDK_REVIEW 1)"
+  [ "$stderr" = "$note" ]
 }
 
 @test "a value resolves against the kit and the root" {

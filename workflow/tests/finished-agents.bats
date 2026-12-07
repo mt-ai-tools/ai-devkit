@@ -27,8 +27,11 @@ message() {
   ended s1 a1 builder
   message s1 a1
   [ "$status" -eq 0 ]
-  [ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")" = "deny" ]
-  [ "$(jq -r .hookSpecificOutput.permissionDecisionReason <<<"$output")" = "$(finished_agent_note a1)" ]
+  decision="$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")"
+  [ "$decision" = "deny" ]
+  note="$(finished_agent_note a1)"
+  reason="$(jq -r .hookSpecificOutput.permissionDecisionReason <<<"$output")"
+  [ "$reason" = "$note" ]
 }
 
 @test "a fixer, a reviewer and the brief writer that have reported are refused too" {
@@ -37,7 +40,8 @@ message() {
   ended s1 w1 brief-writer
   for agent in f1 r1 w1; do
     message s1 "$agent"
-    [ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")" = "deny" ]
+    decision="$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")"
+    [ "$decision" = "deny" ]
   done
 }
 
@@ -67,7 +71,8 @@ ended_with_tasks() {
 @test "an agent that stops with only finished shell commands and running agents listed is refused" {
   ended_with_tasks '[{"id":"a1","type":"subagent","status":"running"},{"id":"b1","type":"shell","status":"completed","command":"sleep 20"}]'
   message s1 a1
-  [ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")" = "deny" ]
+  decision="$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")"
+  [ "$decision" = "deny" ]
 }
 
 @test "an agent of another kind may be messaged after it reports" {
@@ -87,7 +92,8 @@ ended_with_tasks() {
 @test "a session id that is not plainly a name is reported, and nothing is written" {
   run --separate-stderr bash -c "printf '%s' '{\"session_id\":\"../x\",\"agent_id\":\"a1\",\"agent_type\":\"builder\"}' | '$end_hook'"
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(bad_session_note ../x)" ]
+  note="$(bad_session_note ../x)"
+  [ "$stderr" = "$note" ]
   [ ! -e "$BATS_TEST_TMPDIR/x" ]
 }
 
@@ -104,7 +110,8 @@ awk_that() {
   awk_that 'printf "%s\\n" builder; exit 2'
   PATH="$BATS_TEST_TMPDIR/fakebin:$PATH" ended s1 g1 general-purpose
   message s1 g1
-  [ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")" = "deny" ]
+  decision="$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")"
+  [ "$decision" = "deny" ]
 }
 
 # regression: an agent file that held no name let every agent through unrecorded.
@@ -112,5 +119,6 @@ awk_that() {
   awk_that 'printf "\\n"'
   PATH="$BATS_TEST_TMPDIR/fakebin:$PATH" ended s1 g1 general-purpose
   message s1 g1
-  [ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")" = "deny" ]
+  decision="$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")"
+  [ "$decision" = "deny" ]
 }

@@ -49,7 +49,8 @@ teardown() {
   run --separate-stderr "$digest" "$BATS_TEST_TMPDIR/nowhere" "$shapes"
   [ "$status" -eq 2 ]
   [ -z "$output" ]
-  [[ "$stderr" == *"$(no_rules_note "$BATS_TEST_TMPDIR/nowhere")"* ]]
+  note="$(no_rules_note "$BATS_TEST_TMPDIR/nowhere")"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 @test "a rules directory that cannot be listed refuses the turn with that reason, not as one with no rules" {
@@ -58,7 +59,8 @@ teardown() {
   run --separate-stderr "$digest" "$rules" "$shapes"
   [ "$status" -eq 2 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$rules")" ]
+  note="$(collection_unreadable_note "$rules")"
+  [ "$stderr" = "$note" ]
 }
 
 @test "a shape's line is drawn from the shapes folder, in name order among the rules, and the pointer names that folder" {
@@ -72,7 +74,8 @@ teardown() {
   run --separate-stderr "$digest" "$rules" "$BATS_TEST_TMPDIR/nowhere"
   [ "$status" -eq 2 ]
   [ -z "$output" ]
-  [[ "$stderr" == *"$(no_shapes_note "$BATS_TEST_TMPDIR/nowhere")"* ]]
+  note="$(no_shapes_note "$BATS_TEST_TMPDIR/nowhere")"
+  [[ "$stderr" == *"$note"* ]]
 }
 
 # regression: a rule file that could not be read was listed as one missing its frontmatter, and the turn ran without it.
