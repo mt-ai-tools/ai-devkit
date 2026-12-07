@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the header check: every way a header can be wrong is
@@ -25,13 +26,13 @@ setup() {
   printf '# No header at all\n' >"$plans/p2-required/bare.md"
   run organizer check
   [ "$status" -eq 1 ]
-  expected="$(problem_missing_field_note bare summary)
-$(problem_missing_field_note bare after)
-$(problem_missing_field_note bare touches)
-$(problem_missing_field_note bare creates)
-$(problem_missing_field_note thin summary)
-$(problem_missing_field_note thin touches)
-$(problem_missing_field_note thin creates)"
+  expected="$(problem_missing_field_note bare summary)"
+  expected+=$'\n'"$(problem_missing_field_note bare after)"
+  expected+=$'\n'"$(problem_missing_field_note bare touches)"
+  expected+=$'\n'"$(problem_missing_field_note bare creates)"
+  expected+=$'\n'"$(problem_missing_field_note thin summary)"
+  expected+=$'\n'"$(problem_missing_field_note thin touches)"
+  expected+=$'\n'"$(problem_missing_field_note thin creates)"
   [ "$output" = "$expected" ]
 }
 
@@ -39,15 +40,18 @@ $(problem_missing_field_note thin creates)"
   brief p2-required loose "Loose." "one, two" "[aidk-plans" "[]"
   run organizer check
   [ "$status" -eq 1 ]
-  [[ "$output" == *"$(problem_not_a_list_note loose after)"* ]]
-  [[ "$output" == *"$(problem_not_a_list_note loose touches)"* ]]
+  expected="$(problem_not_a_list_note loose after)"
+  [[ "$output" == *"$expected"* ]]
+  expected="$(problem_not_a_list_note loose touches)"
+  [[ "$output" == *"$expected"* ]]
 }
 
 @test "a folded summary is refused" {
   brief p2-required folded ">" "[]" "[aidk-plans]" "[]"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_folded_summary_note folded)" ]
+  expected="$(problem_folded_summary_note folded)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a header value holding the rows' separator is refused once, naming the brief, never read shifted" {
@@ -57,27 +61,32 @@ $(problem_missing_field_note thin creates)"
     run --separate-stderr organizer "$command"
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_row_unreadable_note split)" ]
+    expected="$(refuse_row_unreadable_note split)"
+    [ "$stderr" = "$expected" ]
   done
 }
 
 @test "the separator's refusal names the separator by its code" {
   code="$(printf '0x%02X' "'$HEADER_US")"
-  [[ "$(refuse_row_unreadable_note split)" == *"(the control character $code)"* ]]
+  note="$(refuse_row_unreadable_note split)"
+  [[ "$note" == *"(the control character $code)"* ]]
 }
 
 @test "an after name with no brief behind it is an error, never read as done" {
   brief p2-required waits "Waits." "[built-long-ago]" "[aidk-plans]" "[]"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_after_missing_note waits built-long-ago)" ]
+  expected="$(problem_after_missing_note waits built-long-ago)"
+  [ "$output" = "$expected" ]
 }
 
 @test "an after entry that is no name is refused" {
   brief p2-required waits "Waits." "[../escape, Upper]" "[aidk-plans]" "[]"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_bad_after_name_note waits ../escape)"$'\n'"$(problem_bad_after_name_note waits Upper)" ]
+  expected="$(problem_bad_after_name_note waits ../escape)"
+  expected+=$'\n'"$(problem_bad_after_name_note waits Upper)"
+  [ "$output" = "$expected" ]
 }
 
 @test "every brief on a cycle is reported, and one leading into it is not" {
@@ -88,10 +97,10 @@ $(problem_missing_field_note thin creates)"
   brief p2-required self "Self." "[self]" "[aidk-plans]" "[]"
   run organizer check
   [ "$status" -eq 1 ]
-  expected="$(problem_cycle_note a)
-$(problem_cycle_note b)
-$(problem_cycle_note c)
-$(problem_cycle_note self)"
+  expected="$(problem_cycle_note a)"
+  expected+=$'\n'"$(problem_cycle_note b)"
+  expected+=$'\n'"$(problem_cycle_note c)"
+  expected+=$'\n'"$(problem_cycle_note self)"
   [ "$output" = "$expected" ]
 }
 
@@ -99,25 +108,27 @@ $(problem_cycle_note self)"
   brief p2-required edits "Edits." "[]" "[aidk-plans, monoframe/mf-gone]" "[]"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_touches_missing_note edits monoframe/mf-gone)" ]
+  expected="$(problem_touches_missing_note edits monoframe/mf-gone)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a creates path may be missing, but its folder may not" {
   brief p2-required makes "Makes." "[]" "[]" "[monoframe/mf-new, nowhere/mf-new]"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_creates_folder_missing_note makes nowhere/mf-new)" ]
+  expected="$(problem_creates_folder_missing_note makes nowhere/mf-new)"
+  [ "$output" = "$expected" ]
 }
 
 @test "an absolute path or one with a .. segment leaves the root and is never looked at" {
   brief p2-required out "Out." "[]" "[/etc, aidk-plans/../.., ..]" "[../sibling, a/../b]"
   run organizer check
   [ "$status" -eq 1 ]
-  expected="$(problem_path_outside_note out touches /etc)
-$(problem_path_outside_note out touches aidk-plans/../..)
-$(problem_path_outside_note out touches ..)
-$(problem_path_outside_note out creates ../sibling)
-$(problem_path_outside_note out creates a/../b)"
+  expected="$(problem_path_outside_note out touches /etc)"
+  expected+=$'\n'"$(problem_path_outside_note out touches aidk-plans/../..)"
+  expected+=$'\n'"$(problem_path_outside_note out touches ..)"
+  expected+=$'\n'"$(problem_path_outside_note out creates ../sibling)"
+  expected+=$'\n'"$(problem_path_outside_note out creates a/../b)"
   [ "$output" = "$expected" ]
 }
 
@@ -125,7 +136,8 @@ $(problem_path_outside_note out creates a/../b)"
   brief p2-required Bad_Name "Bad." "[]" "[aidk-plans]" "[]"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_bad_name_note Bad_Name)" ]
+  expected="$(problem_bad_name_note Bad_Name)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a README in the briefs folder is never a brief" {
@@ -139,7 +151,8 @@ $(problem_path_outside_note out creates a/../b)"
   mark gone s1 "$now"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_mark_orphan_note gone)" ]
+  expected="$(problem_mark_orphan_note gone)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a draft is checked for its summary alone" {
@@ -151,7 +164,8 @@ $(problem_path_outside_note out creates a/../b)"
   printf -- '---\ndraft: true\n---\n# Untitled\n' >"$plans/p4-optional/no-summary.md"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_missing_field_note no-summary summary)" ]
+  expected="$(problem_missing_field_note no-summary summary)"
+  [ "$output" = "$expected" ]
 }
 
 # regression: a draft line saying anything but true made the file an ordinary
@@ -170,10 +184,13 @@ $(problem_path_outside_note out creates a/../b)"
   printf -- '---\nsummary: Bare.\ndraft: false\n---\n' >"$plans/p4-optional/bare-item.md"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_bad_draft_value_note bare-item false)"$'\n'"$(problem_bad_draft_value_note unsure yes)" ]
+  expected="$(problem_bad_draft_value_note bare-item false)"
+  expected+=$'\n'"$(problem_bad_draft_value_note unsure yes)"
+  [ "$output" = "$expected" ]
   run organizer list
   [ "$status" -eq 1 ]
-  [[ "$output" != *"$(list_ready_line unsure p2-required "Unsure.")"* ]]
+  unwanted="$(list_ready_line unsure p2-required "Unsure.")"
+  [[ "$output" != *"$unwanted"* ]]
 }
 
 @test "a folder that is no level is a problem, and nothing in it is read" {
@@ -182,14 +199,17 @@ $(problem_path_outside_note out creates a/../b)"
   printf '# No header at all\n' >"$plans/p2-requried/lost.md"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_unknown_level_folder_note p2-requried "p1-critical, p2-required, p3-conditional, p4-optional, p5-delayed")" ]
+  expected="$(problem_unknown_level_folder_note p2-requried "p1-critical, p2-required, p3-conditional, p4-optional, p5-delayed")"
+  [ "$output" = "$expected" ]
 }
 
 @test "a file lying directly in the briefs folder is in no level, and still checked" {
   printf -- '---\nsummary: Flat.\nafter: [nowhere]\ntouches: [aidk-plans]\ncreates: []\n---\n' >"$plans/flat.md"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_in_no_level_note flat)"$'\n'"$(problem_after_missing_note flat nowhere)" ]
+  expected="$(problem_in_no_level_note flat)"
+  expected+=$'\n'"$(problem_after_missing_note flat nowhere)"
+  [ "$output" = "$expected" ]
 }
 
 @test "one name in two levels is a problem naming both" {
@@ -198,7 +218,8 @@ $(problem_path_outside_note out creates a/../b)"
   brief p2-required single "Single." "[]" "[aidk-plans]" "[]"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_name_in_levels_note twice "p1-critical, p4-optional")" ]
+  expected="$(problem_name_in_levels_note twice "p1-critical, p4-optional")"
+  [ "$output" = "$expected" ]
 }
 
 @test "a written-by is judged as a session id where present, and may be missing" {
@@ -212,7 +233,9 @@ $(problem_path_outside_note out creates a/../b)"
   draft p4-optional bad-item "Bad." "../x"
   run organizer check
   [ "$status" -eq 1 ]
-  [ "$output" = "$(problem_bad_writer_note bad-item ../x)"$'\n'"$(problem_bad_writer_note bad-writer "two words")" ]
+  expected="$(problem_bad_writer_note bad-item ../x)"
+  expected+=$'\n'"$(problem_bad_writer_note bad-writer "two words")"
+  [ "$output" = "$expected" ]
 }
 
 # regression: a failed part of the check went unseen; a cycle passed as clean.
@@ -221,12 +244,15 @@ $(problem_path_outside_note out creates a/../b)"
   brief p2-required b "B." "[a]" "[aidk-plans]" "[]"
   # An awk that fails where it splits its input on a separator, as the cycle
   # search does; the header reader's and the marks reader's awk still run.
-  printf '#!/usr/bin/env bash\n[ "$1" != -F ] || exit 2\nexec %q "$@"\n' "$(command -v awk)" >"$fakebin/awk"
+  real_awk="$(command -v awk)"
+  # shellcheck disable=SC2016 # The fake's own bash expands these, not the test.
+  printf '#!/usr/bin/env bash\n[ "$1" != -F ] || exit 2\nexec %q "$@"\n' "$real_awk" >"$fakebin/awk"
   chmod +x "$fakebin/awk"
   for command in check list; do
     run --separate-stderr organizer "$command"
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_check_unfinished_note)" ]
+    expected="$(refuse_check_unfinished_note)"
+    [ "$stderr" = "$expected" ]
   done
 }

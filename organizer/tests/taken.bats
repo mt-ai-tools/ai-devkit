@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the taken briefs: every one listed with its holder, and,
@@ -62,7 +63,8 @@ setup() {
     run --separate-stderr organizer taken monoframe/mf-users "$path"
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_path_outside_note "$path")" ]
+    expected="$(refuse_path_outside_note "$path")"
+    [ "$stderr" = "$expected" ]
   done
 }
 
@@ -71,7 +73,8 @@ setup() {
   run --separate-stderr organizer taken aidk-plans
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_taken_mark_unreadable_note ready-one)" ]
+  expected="$(refuse_taken_mark_unreadable_note ready-one)"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "a taken brief whose places cannot be read is refused" {
@@ -79,5 +82,6 @@ setup() {
   run --separate-stderr organizer taken aidk-plans
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_places_unreadable_note frozen-account)" ]
+  expected="$(refuse_places_unreadable_note frozen-account)"
+  [ "$stderr" = "$expected" ]
 }

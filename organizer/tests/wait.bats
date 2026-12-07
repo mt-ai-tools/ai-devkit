@@ -1,3 +1,5 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
+# shellcheck disable=SC1010 # done is the organizer's subcommand here, never a loop's end.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for a brief's wait: written into its after list with every
@@ -20,7 +22,9 @@ setup() {
   run --separate-stderr organizer wait file-trash media-bucket
   [ "$status" -eq 0 ]
   [ "$output" = "$plans/p2-required/file-trash.md" ]
-  [ "$(cat "$plans/p2-required/file-trash.md")" = "$(printf -- '---\nsummary: Trash.\nafter: [media-bucket]\ntouches: [aidk-plans]\ncreates: []\n---\n\n# file-trash\n\nBody.')" ]
+  content="$(cat "$plans/p2-required/file-trash.md")"
+  expected="$(printf -- '---\nsummary: Trash.\nafter: [media-bucket]\ntouches: [aidk-plans]\ncreates: []\n---\n\n# file-trash\n\nBody.')"
+  [ "$content" = "$expected" ]
   run organizer wait file-trash one-reporter
   [ "$status" -eq 0 ]
   grep -qxF -- "after: [media-bucket, one-reporter]" "$plans/p2-required/file-trash.md"
@@ -28,7 +32,8 @@ setup() {
   [ "$status" -eq 0 ]
   [ "$output" = $'media-bucket\none-reporter' ]
   run organizer list
-  [[ "$output" == *"$(list_waiting_line file-trash p2-required "media-bucket, one-reporter")"* ]]
+  expected="$(list_waiting_line file-trash p2-required "media-bucket, one-reporter")"
+  [[ "$output" == *"$expected"* ]]
 }
 
 @test "a wait already written changes nothing and prints nothing" {
@@ -58,24 +63,29 @@ setup() {
   run organizer wait file-trash media-bucket
   [ "$status" -eq 0 ]
   run organizer list
-  [[ "$output" == *"$(list_taken_line file-trash p2-required "0 min" session-)"* ]]
+  expected="$(list_taken_line file-trash p2-required "0 min" session-)"
+  [[ "$output" == *"$expected"* ]]
 }
 
 @test "an unknown brief, a name that is no name, a brief waiting on itself, or one waiting back is refused, and nothing changes" {
   cp -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
   run --separate-stderr organizer wait file-trash no-such-brief
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_no_brief_note no-such-brief)" ]
+  expected="$(refuse_no_brief_note no-such-brief)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer wait ../x media-bucket
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_bad_name_note ../x)" ]
+  expected="$(refuse_bad_name_note ../x)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer wait file-trash file-trash
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_wait_self_note file-trash)" ]
+  expected="$(refuse_wait_self_note file-trash)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer wait media-bucket one-reporter
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_wait_cycle_note media-bucket one-reporter)" ]
+  expected="$(refuse_wait_cycle_note media-bucket one-reporter)"
+  [ "$stderr" = "$expected" ]
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }
 
@@ -83,26 +93,31 @@ setup() {
   brief p2-required far-end "Far." "[one-reporter]" "[aidk-plans]" "[]"
   run --separate-stderr organizer wait media-bucket far-end
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_wait_cycle_note media-bucket far-end)" ]
+  expected="$(refuse_wait_cycle_note media-bucket far-end)"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "an after list that cannot be read, or a folder that cannot be written, is refused, and nothing changes" {
   printf -- '---\nsummary: Broken.\nafter: media-bucket\ntouches: [aidk-plans]\ncreates: []\n---\n' >"$plans/p2-required/broken.md"
   run --separate-stderr organizer wait broken file-trash
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_header_unreadable_note broken)" ]
+  expected="$(refuse_header_unreadable_note broken)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer waits broken
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_header_unreadable_note broken)" ]
+  expected="$(refuse_header_unreadable_note broken)"
+  [ "$stderr" = "$expected" ]
   cp "$plans/p2-required/file-trash.md" "$BATS_TEST_TMPDIR/file-trash-before"
   chmod a-w "$plans/p2-required"
   run --separate-stderr organizer wait file-trash media-bucket
   chmod u+w "$plans/p2-required"
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_wait_unwritten_note file-trash)" ]
+  expected="$(refuse_wait_unwritten_note file-trash)"
+  [ "$stderr" = "$expected" ]
   cmp "$plans/p2-required/file-trash.md" "$BATS_TEST_TMPDIR/file-trash-before"
-  [ -z "$(find "$plans" -name '.*' -type f)" ]
+  hidden="$(find "$plans" -name '.*' -type f)"
+  [ -z "$hidden" ]
 }
 
 @test "a brief whose file cannot be read is refused by wait and by waits, and nothing changes" {
@@ -114,12 +129,15 @@ setup() {
   chmod u+rw "$plans/p2-required/one-reporter.md"
   [ "$wait_status" -eq 1 ]
   [ -z "$wait_output" ]
-  [[ "$wait_stderr" == *"$(refuse_header_unreadable_note one-reporter)" ]]
+  expected="$(refuse_header_unreadable_note one-reporter)"
+  [[ "$wait_stderr" == *"$expected" ]]
   cmp "$plans/p2-required/one-reporter.md" "$BATS_TEST_TMPDIR/one-reporter-before"
-  [ -z "$(find "$plans" -name '.*' -type f)" ]
+  hidden="$(find "$plans" -name '.*' -type f)"
+  [ -z "$hidden" ]
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [[ "$stderr" == *"$(refuse_header_unreadable_note one-reporter)" ]]
+  expected="$(refuse_header_unreadable_note one-reporter)"
+  [[ "$stderr" == *"$expected" ]]
 }
 
 @test "waits never reads a name that is no brief as over: it is refused" {
@@ -127,10 +145,12 @@ setup() {
   run --separate-stderr organizer waits stranded
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_awaited_missing_note stranded gone-brief)" ]
+  expected="$(refuse_awaited_missing_note stranded gone-brief)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer waits no-such-brief
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_no_brief_note no-such-brief)" ]
+  expected="$(refuse_no_brief_note no-such-brief)"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "a wait is written and read across levels, where the brief lies" {
@@ -143,7 +163,8 @@ setup() {
   run --separate-stderr organizer waits later
   [ "$status" -eq 0 ]
   [ "$output" = "urgent" ]
-  [ -z "$(find "$plans" -name '.*' -type f)" ]
+  hidden="$(find "$plans" -name '.*' -type f)"
+  [ -z "$hidden" ]
 }
 
 @test "waits never reads a brief in no level, or in two, as one that can finish: it is refused" {
@@ -151,13 +172,15 @@ setup() {
   printf -- '---\nsummary: Flat.\nafter: []\ntouches: [aidk-plans]\ncreates: []\n---\n' >"$plans/flat.md"
   run --separate-stderr organizer waits stranded
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_awaited_missing_note stranded flat)" ]
+  expected="$(refuse_awaited_missing_note stranded flat)"
+  [ "$stderr" = "$expected" ]
   brief p2-required flat "Flat." "[]" "[aidk-plans]" "[]"
   brief p1-critical twice "Once." "[]" "[aidk-plans]" "[]"
   brief p3-conditional twice "Twice." "[]" "[aidk-plans]" "[]"
   run --separate-stderr organizer waits stranded
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_awaited_missing_note stranded twice)" ]
+  expected="$(refuse_awaited_missing_note stranded twice)"
+  [ "$stderr" = "$expected" ]
 }
 
 # regression: a cycle search read inside an argument read as none on failure.
@@ -165,11 +188,14 @@ setup() {
   cp -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
   # An awk that fails where it splits its input on a separator, as the cycle
   # search does; the header reader's awk still runs.
-  printf '#!/usr/bin/env bash\n[ "$1" != -F ] || exit 2\nexec %q "$@"\n' "$(command -v awk)" >"$fakebin/awk"
+  real_awk="$(command -v awk)"
+  # shellcheck disable=SC2016 # The fake's own bash expands these, not the test.
+  printf '#!/usr/bin/env bash\n[ "$1" != -F ] || exit 2\nexec %q "$@"\n' "$real_awk" >"$fakebin/awk"
   chmod +x "$fakebin/awk"
   run --separate-stderr organizer wait media-bucket one-reporter
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_wait_cycle_unknown_note media-bucket one-reporter)" ]
+  expected="$(refuse_wait_cycle_unknown_note media-bucket one-reporter)"
+  [ "$stderr" = "$expected" ]
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }

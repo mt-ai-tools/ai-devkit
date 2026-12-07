@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the drafts command: every draft in full, in level order
@@ -20,9 +21,9 @@ setup() {
   run --separate-stderr organizer drafts
   [ "$status" -eq 0 ]
   [ -z "$stderr" ]
-  expected="$(drafts_line aa-when-asked p3-conditional "When asked.")
-$(drafts_line zz-on-trigger p3-conditional "On trigger.")
-$(drafts_line aa-someday p4-optional "Someday.")"
+  expected="$(drafts_line aa-when-asked p3-conditional "When asked.")"
+  expected+=$'\n'"$(drafts_line zz-on-trigger p3-conditional "On trigger.")"
+  expected+=$'\n'"$(drafts_line aa-someday p4-optional "Someday.")"
   [ "$output" = "$expected" ]
 }
 
@@ -37,7 +38,9 @@ $(drafts_line aa-someday p4-optional "Someday.")"
 @test "given a level, only that level's drafts are listed" {
   run --separate-stderr organizer drafts p3-conditional
   [ "$status" -eq 0 ]
-  [ "$output" = "$(drafts_line aa-when-asked p3-conditional "When asked.")"$'\n'"$(drafts_line zz-on-trigger p3-conditional "On trigger.")" ]
+  expected="$(drafts_line aa-when-asked p3-conditional "When asked.")"
+  expected+=$'\n'"$(drafts_line zz-on-trigger p3-conditional "On trigger.")"
+  [ "$output" = "$expected" ]
   run --separate-stderr organizer drafts p2-required
   [ "$status" -eq 0 ]
   [ -z "$output" ]
@@ -51,7 +54,8 @@ $(drafts_line aa-someday p4-optional "Someday.")"
     run --separate-stderr organizer drafts "$level"
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_bad_level_note "$level" "$meanings")" ]
+    expected="$(refuse_bad_level_note "$level" "$meanings")"
+    [ "$stderr" = "$expected" ]
   done
 }
 
@@ -60,14 +64,16 @@ $(drafts_line aa-someday p4-optional "Someday.")"
   draft p4-optional zz-on-trigger "Twice."
   run --separate-stderr organizer drafts
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(drafts_problems_note)" ]
-  expected="$(drafts_line aa-when-asked p3-conditional "When asked.")
-$(drafts_line aa-someday p4-optional "Someday.")"
+  expected="$(drafts_problems_note)"
+  [ "$stderr" = "$expected" ]
+  expected="$(drafts_line aa-when-asked p3-conditional "When asked.")"
+  expected+=$'\n'"$(drafts_line aa-someday p4-optional "Someday.")"
   [ "$output" = "$expected" ]
 }
 
 @test "more than one level given is refused with the usage" {
   run --separate-stderr organizer drafts p1-critical p2-required
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_usage_note)" ]
+  expected="$(refuse_usage_note)"
+  [ "$stderr" = "$expected" ]
 }

@@ -1,3 +1,5 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
+# shellcheck disable=SC1010 # done is the organizer's subcommand here, never a loop's end.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for a marks folder that can be listed but not written: every
@@ -34,21 +36,25 @@ list_marks() {
 @test "taking is refused with the reason, and no mark or hidden copy is left" {
   run --separate-stderr organizer take frozen-account session-2
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_marks_unwritable_note "$marks")" ]
-  [ "$(list_marks)" = "file-trash" ]
+  expected="$(refuse_marks_unwritable_note "$marks")"
+  [ "$stderr" = "$expected" ]
+  entries="$(list_marks)"
+  [ "$entries" = "file-trash" ]
 }
 
 @test "freeing a session is refused with the reason, and its mark stays" {
   run --separate-stderr organizer free session-1
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_marks_unwritable_note "$marks")" ]
+  expected="$(refuse_marks_unwritable_note "$marks")"
+  [ "$stderr" = "$expected" ]
   [ -f "$marks/file-trash" ]
 }
 
 @test "freeing a brief is refused with the reason, and its mark stays" {
   run --separate-stderr organizer free-brief file-trash
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_marks_unwritable_note "$marks")" ]
+  expected="$(refuse_marks_unwritable_note "$marks")"
+  [ "$stderr" = "$expected" ]
   [ -f "$marks/file-trash" ]
 }
 
@@ -57,11 +63,14 @@ list_marks() {
   run --separate-stderr organizer done file-trash
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_marks_unwritable_note "$marks")" ]
+  expected="$(refuse_marks_unwritable_note "$marks")"
+  [ "$stderr" = "$expected" ]
   cmp "$plans/p2-required/file-trash.md" "$BATS_TEST_TMPDIR/file-trash.md"
   cmp "$plans/p2-required/waits.md" "$BATS_TEST_TMPDIR/waits.md"
   cmp "$plans/p2-required/also-waits.md" "$BATS_TEST_TMPDIR/also-waits.md"
-  [ "$(ls -A "$plans/p2-required")" = "$(printf 'also-waits.md\nfile-trash.md\nfrozen-account.md\nwaits.md')" ]
+  entries="$(ls -A "$plans/p2-required")"
+  expected="$(printf 'also-waits.md\nfile-trash.md\nfrozen-account.md\nwaits.md')"
+  [ "$entries" = "$expected" ]
   [ -f "$marks/file-trash" ]
 }
 
@@ -71,6 +80,7 @@ list_marks() {
 # removes anything there, which is that moment.
 @test "a folder closed after the check still leaves the brief and its waiters as they were" {
   chmod u+rwx "$marks"
+  # shellcheck disable=SC2016 # The fake's own bash expands these, not the test.
   printf '#!/usr/bin/env bash\nfor a in "$@"; do case "$a" in %s/*) chmod 555 %s ;; esac; done\nexec /bin/rm "$@"\n' \
     "$marks" "$marks" >"$fakebin/rm"
   chmod +x "$fakebin/rm"
@@ -78,11 +88,14 @@ list_marks() {
   run --separate-stderr organizer done file-trash
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_marks_unwritable_note "$marks")" ]
+  expected="$(refuse_marks_unwritable_note "$marks")"
+  [ "$stderr" = "$expected" ]
   cmp "$plans/p2-required/file-trash.md" "$BATS_TEST_TMPDIR/file-trash.md"
   cmp "$plans/p2-required/waits.md" "$BATS_TEST_TMPDIR/waits.md"
   cmp "$plans/p2-required/also-waits.md" "$BATS_TEST_TMPDIR/also-waits.md"
-  [ "$(ls -A "$plans/p2-required")" = "$(printf 'also-waits.md\nfile-trash.md\nfrozen-account.md\nwaits.md')" ]
+  entries="$(ls -A "$plans/p2-required")"
+  expected="$(printf 'also-waits.md\nfile-trash.md\nfrozen-account.md\nwaits.md')"
+  [ "$entries" = "$expected" ]
   [ -f "$marks/file-trash" ]
 }
 
@@ -96,7 +109,8 @@ list_marks() {
   chmod 555 "$project/aidk-organizer"
   run --separate-stderr organizer take frozen-account session-2
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_marks_unwritable_note "$marks")" ]
+  expected="$(refuse_marks_unwritable_note "$marks")"
+  [ "$stderr" = "$expected" ]
   [ ! -e "$marks" ]
 }
 
@@ -115,7 +129,9 @@ list_marks() {
 @test "the session-end hook says the refusal and lets the session end" {
   run --separate-stderr bash -c "printf '%s' '{\"session_id\":\"session-1\"}' | '$BATS_TEST_DIRNAME/../hooks/end-hook.sh'"
   [ "$status" -eq 0 ]
-  [ "$stderr" = "$(refuse_marks_unwritable_note "$marks")"$'\n'"$(end_not_freed_note session-1)" ]
+  expected="$(refuse_marks_unwritable_note "$marks")"
+  expected+=$'\n'"$(end_not_freed_note session-1)"
+  [ "$stderr" = "$expected" ]
   [ -f "$marks/file-trash" ]
 }
 
@@ -134,7 +150,10 @@ closing_ln() {
   closing_ln ":" 1
   run --separate-stderr organizer take frozen-account session-2
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_mark_not_placed_note frozen-account)"$'\n'"$(refuse_hidden_copy_left_note "$(ls -d "$marks"/.frozen-account.*)")" ]
+  copy="$(ls -d "$marks"/.frozen-account.*)"
+  expected="$(refuse_mark_not_placed_note frozen-account)"
+  expected+=$'\n'"$(refuse_hidden_copy_left_note "$copy")"
+  [ "$stderr" = "$expected" ]
   [ ! -e "$marks/frozen-account" ]
 }
 
@@ -143,6 +162,9 @@ closing_ln() {
   closing_ln '/bin/ln "$@" || exit 1' 0
   run --separate-stderr organizer take frozen-account session-2
   [ "$status" -eq 0 ]
-  [ "$stderr" = "$(refuse_hidden_copy_left_note "$(ls -d "$marks"/.frozen-account.*)")" ]
-  [ "$(cat "$marks/frozen-account")" = $'session: session-2\nsince: 2026-10-04T21:30:00Z' ]
+  copy="$(ls -d "$marks"/.frozen-account.*)"
+  expected="$(refuse_hidden_copy_left_note "$copy")"
+  [ "$stderr" = "$expected" ]
+  content="$(cat "$marks/frozen-account")"
+  [ "$content" = $'session: session-2\nsince: 2026-10-04T21:30:00Z' ]
 }

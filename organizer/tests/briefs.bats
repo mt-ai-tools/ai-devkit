@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the briefs' rows and finding a brief by name: a row for
@@ -9,6 +10,7 @@ load project
 
 setup() {
   setup_project
+  # shellcheck source=../lib/briefs.sh
   . "$lib/briefs.sh"
   us="$HEADER_US"
 }
@@ -44,7 +46,8 @@ when-ready${us}When.${us}[]${us}[aidk-plans]${us}[]${us}${us}${us}p3-conditional
   chmod u+rwx "$plans/p2-required"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans/p2-required")" ]
+  expected="$(collection_unreadable_note "$plans/p2-required")"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "a name is found in the one level holding it" {

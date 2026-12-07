@@ -1,3 +1,6 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
+# shellcheck disable=SC1010 # done is the organizer's subcommand here, never a loop's end.
+# shellcheck disable=SC2031 # Each test runs apart; a sourced library's own plans is never the test's.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for a briefs folder that exists but cannot be listed: every
@@ -28,19 +31,22 @@ teardown() {
   run --separate-stderr organizer list
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "taking is refused with the folder's reason, not as an unknown brief" {
   run --separate-stderr organizer take file-trash session-1
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "finishing is refused before anything changes" {
   run --separate-stderr organizer done file-trash
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
   chmod u+rwx "$plans"
   [ -f "$plans/p2-required/file-trash.md" ]
 }
@@ -50,7 +56,8 @@ teardown() {
   run --separate-stderr list_brief_rows "$plans"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
 }
 
 # The organizer's operations, loaded as its entry loads them, for a folder
@@ -58,6 +65,7 @@ teardown() {
 load_operations() {
   local lib="$BATS_TEST_DIRNAME/../lib" part
   for part in words clock briefs marks check list done taken wait; do
+    # shellcheck disable=SC1090 # Each part is loaded by name in turn, as the entry loads them.
     . "$lib/$part.sh"
   done
   chmod u=wx "$plans"
@@ -68,11 +76,13 @@ load_operations() {
   run --separate-stderr list_briefs "$plans" "$project" "$marks" "$now"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr list_problem_lines "$plans" "$project" "$marks"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "past the entry, finishing is refused and the brief stays" {
@@ -80,7 +90,8 @@ load_operations() {
   run --separate-stderr finish_brief "$plans" "$marks" file-trash
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
   [ -f "$plans/p2-required/file-trash.md" ]
 }
 
@@ -91,7 +102,8 @@ load_operations() {
   run --separate-stderr write_wait "$plans" other file-trash
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
   grep -qx 'after: \[\]' "$plans/p2-required/other.md"
 }
 
@@ -101,7 +113,8 @@ load_operations() {
   run --separate-stderr list_taken_briefs "$plans" "$marks"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans")" ]
+  expected="$(collection_unreadable_note "$plans")"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "a level folder that cannot be listed refuses taking with its reason, not as an unknown brief" {
@@ -110,6 +123,7 @@ load_operations() {
   run --separate-stderr organizer take file-trash session-1
   chmod u+rwx "$plans/p2-required"
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(collection_unreadable_note "$plans/p2-required")" ]
+  expected="$(collection_unreadable_note "$plans/p2-required")"
+  [ "$stderr" = "$expected" ]
   [ ! -e "$marks/file-trash" ]
 }

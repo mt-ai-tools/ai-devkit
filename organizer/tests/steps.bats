@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for a brief's steps: its Steps section read alone, and a file
@@ -7,6 +8,7 @@ load project
 
 setup() {
   setup_project
+  # shellcheck source=../lib/steps.sh
   . "$lib/steps.sh"
 }
 

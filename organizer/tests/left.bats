@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for what a session leaves behind: every standing brief and
@@ -19,7 +20,10 @@ setup() {
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
   [ -z "$stderr" ]
-  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+  standing="$(left_brief_at_words p2-required)"
+  expected="mine"$'\t'"$(left_steps_words "$standing" 0 0)"
+  expected+=$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a brief shows how many of its steps are built, of all it has" {
@@ -45,7 +49,10 @@ EOF
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
   [ -z "$stderr" ]
-  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_taken_words session-1)" 3 4)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+  standing="$(left_taken_words session-1)"
+  expected="mine"$'\t'"$(left_steps_words "$standing" 3 4)"
+  expected+=$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a brief with no step built shows none, whatever its parts or its words say" {
@@ -62,7 +69,10 @@ EOF
 EOF
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 2)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+  standing="$(left_brief_at_words p2-required)"
+  expected="mine"$'\t'"$(left_steps_words "$standing" 0 2)"
+  expected+=$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a draft shows no step count, even where its text holds steps" {
@@ -75,7 +85,10 @@ EOF
   mark my-item session-1 "$now"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_taken_words session-1)" ]
+  standing="$(left_brief_at_words p2-required)"
+  expected="mine"$'\t'"$(left_steps_words "$standing" 0 0)"
+  expected+=$'\n'"my-item"$'\t'"$(left_taken_words session-1)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a taken one is listed once, as taken by its holder, whichever session that is" {
@@ -85,7 +98,11 @@ EOF
   mark theirs session-2 "$now"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_taken_words session-1)" 0 0)"$'\n'"my-item"$'\t'"$(left_taken_words session-3)"$'\n'"unsigned"$'\t'"$(left_steps_words "$(left_taken_words session-1)" 0 0)" ]
+  standing="$(left_taken_words session-1)"
+  expected="mine"$'\t'"$(left_steps_words "$standing" 0 0)"
+  expected+=$'\n'"my-item"$'\t'"$(left_taken_words session-3)"
+  expected+=$'\n'"unsigned"$'\t'"$(left_steps_words "$standing" 0 0)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a taken name lying in two levels is still one line, with no step count, as whose steps it would show cannot be told" {
@@ -93,7 +110,10 @@ EOF
   mark my-item session-2 "$now"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_taken_words session-2)" ]
+  standing="$(left_brief_at_words p2-required)"
+  expected="mine"$'\t'"$(left_steps_words "$standing" 0 0)"
+  expected+=$'\n'"my-item"$'\t'"$(left_taken_words session-2)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a session that wrote and holds nothing lists nothing" {
@@ -110,14 +130,21 @@ EOF
   mark gone session-1 "$now"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+  standing="$(left_brief_at_words p2-required)"
+  expected="mine"$'\t'"$(left_steps_words "$standing" 0 0)"
+  expected+=$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)"
+  [ "$output" = "$expected" ]
 }
 
 @test "one lying in no level is listed as in no level" {
   printf -- '---\nsummary: Flat.\ndraft: true\nwritten-by: session-1\n---\n' >"$plans/flat.md"
   run --separate-stderr organizer left session-1
   [ "$status" -eq 0 ]
-  [ "$output" = "flat"$'\t'"$(left_draft_in_no_level_words)"$'\n'"mine"$'\t'"$(left_steps_words "$(left_brief_at_words p2-required)" 0 0)"$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)" ]
+  standing="$(left_brief_at_words p2-required)"
+  expected="flat"$'\t'"$(left_draft_in_no_level_words)"
+  expected+=$'\n'"mine"$'\t'"$(left_steps_words "$standing" 0 0)"
+  expected+=$'\n'"my-item"$'\t'"$(left_draft_at_words p4-optional)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a session that is no session id is refused" {
@@ -125,7 +152,8 @@ EOF
     run --separate-stderr organizer left "$session"
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_bad_session_note "$session")" ]
+    expected="$(refuse_bad_session_note "$session")"
+    [ "$stderr" = "$expected" ]
   done
 }
 
@@ -135,7 +163,8 @@ EOF
   run --separate-stderr organizer left session-1
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_left_mark_unreadable_note theirs)" ]
+  expected="$(refuse_left_mark_unreadable_note theirs)"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "a brief whose written-by cannot be read is refused, whoever wrote it" {
@@ -143,7 +172,8 @@ EOF
   run --separate-stderr organizer left session-1
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_left_writer_unreadable_note unreadable)" ]
+  expected="$(refuse_left_writer_unreadable_note unreadable)"
+  [ "$stderr" = "$expected" ]
 }
 
 # regression: an unreadable brief was refused as holding a control character
@@ -153,7 +183,8 @@ EOF
   chmod u+rw "$plans/p2-required/mine.md"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [[ "$stderr" == *"$(refuse_brief_unreadable_note mine)" ]]
+  expected="$(refuse_brief_unreadable_note mine)"
+  [[ "$stderr" == *"$expected" ]]
 }
 
 @test "a marks folder that cannot be read is refused with the reason" {
@@ -163,26 +194,36 @@ EOF
   chmod u+rwx "$marks"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_marks_unreadable_note "$marks")" ]
+  expected="$(refuse_marks_unreadable_note "$marks")"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "a session missing, or one more argument, is refused with the usage" {
   for args in "" "session-1 extra"; do
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # Split on purpose: each case is its own count of arguments.
     run --separate-stderr organizer left $args
     [ "$status" -eq 1 ]
-    [ "$stderr" = "$(refuse_usage_note)" ]
+    expected="$(refuse_usage_note)"
+    [ "$stderr" = "$expected" ]
   done
 }
 
+# shellcheck disable=SC2034 # The arrays are handed to the lines' builder by name.
 @test "the lines are built from what was collected: a count shown, a draft without one, and a taken name in two places without one" {
+  # shellcheck source=../lib/left.sh
   . "$lib/left.sh"
   local -a names=(mine my-item twice) standings=(at-p2 at-p4 taken) counts=("1 2" "" "3 4")
   local -A files=([mine]=1 [my-item]=1 [twice]=2) at=([twice]=2)
   run --separate-stderr derive_left_lines names standings counts files at
   [ "$status" -eq 0 ]
-  [ "$output" = "mine"$'\t'"$(left_steps_words at-p2 1 2)"$'\n'"my-item"$'\t'"at-p4"$'\n'"twice"$'\t'"taken" ]
+  expected="mine"$'\t'"$(left_steps_words at-p2 1 2)"
+  expected+=$'\n'"my-item"$'\t'"at-p4"
+  expected+=$'\n'"twice"$'\t'"taken"
+  [ "$output" = "$expected" ]
   files[twice]=1
   run --separate-stderr derive_left_lines names standings counts files at
-  [ "$output" = "mine"$'\t'"$(left_steps_words at-p2 1 2)"$'\n'"my-item"$'\t'"at-p4"$'\n'"twice"$'\t'"$(left_steps_words taken 3 4)" ]
+  expected="mine"$'\t'"$(left_steps_words at-p2 1 2)"
+  expected+=$'\n'"my-item"$'\t'"at-p4"
+  expected+=$'\n'"twice"$'\t'"$(left_steps_words taken 3 4)"
+  [ "$output" = "$expected" ]
 }

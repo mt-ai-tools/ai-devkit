@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the skill's hook: silent for any other skill; for the
@@ -22,7 +23,8 @@ skill_event() {
 # The given hook, run on an event, with the organizer's clock pinned; its
 # answer goes to a file so every byte of it stays.
 run_hook() {
-  skill_event "$2" | PATH="$fakebin:$PATH" "$1" >"$answer"
+  skill_event "$2" >"$BATS_TEST_TMPDIR/event.json"
+  PATH="$fakebin:$PATH" "$1" <"$BATS_TEST_TMPDIR/event.json" >"$answer"
 }
 
 # A private copy of the kit, so a test can break or rename a part of it
@@ -53,8 +55,11 @@ copy_kit() {
   organizer list >"$BATS_TEST_TMPDIR/expected" 2>&1
   jq -j '.systemMessage' "$answer" >"$BATS_TEST_TMPDIR/shown"
   cmp "$BATS_TEST_TMPDIR/shown" "$BATS_TEST_TMPDIR/expected"
-  [ "$(jq -r '.hookSpecificOutput.hookEventName' "$answer")" = "PostToolUse" ]
-  [ "$(jq -r '.hookSpecificOutput.additionalContext' "$answer")" = "$(skill_list_shown_note 2)" ]
+  shown="$(jq -r '.hookSpecificOutput.hookEventName' "$answer")"
+  [ "$shown" = "PostToolUse" ]
+  shown="$(jq -r '.hookSpecificOutput.additionalContext' "$answer")"
+  expected="$(skill_list_shown_note 2)"
+  [ "$shown" = "$expected" ]
 }
 
 @test "a list whose check finds problems is shown all the same" {
@@ -65,7 +70,8 @@ copy_kit() {
   organizer list >"$BATS_TEST_TMPDIR/expected" 2>&1 || true
   jq -j '.systemMessage' "$answer" >"$BATS_TEST_TMPDIR/shown"
   cmp "$BATS_TEST_TMPDIR/shown" "$BATS_TEST_TMPDIR/expected"
-  grep -qF "$(problem_after_missing_note waits no-such-brief)" "$BATS_TEST_TMPDIR/shown"
+  expected="$(problem_after_missing_note waits no-such-brief)"
+  grep -qF "$expected" "$BATS_TEST_TMPDIR/shown"
 }
 
 @test "the skill's name is read from the skill's own file" {
@@ -75,22 +81,30 @@ copy_kit() {
   run_hook "$copied_hook" devkit-whats-next
   [ ! -s "$answer" ]
   run_hook "$copied_hook" renamed-skill
-  [ "$(jq -r '.hookSpecificOutput.additionalContext' "$answer")" = "$(skill_list_shown_note 2)" ]
+  shown="$(jq -r '.hookSpecificOutput.additionalContext' "$answer")"
+  expected="$(skill_list_shown_note 2)"
+  [ "$shown" = "$expected" ]
 }
 
 @test "a missing organizer is said so to the user" {
   copy_kit
   rm "$kit/organizer/bin/organizer.sh"
   run_hook "$copied_hook" devkit-whats-next
-  [ "$(jq -r '.systemMessage' "$answer")" = "$(skill_organizer_unrunnable_note "$kit/organizer/bin/organizer.sh")" ]
-  [ "$(jq -r '.hookSpecificOutput.additionalContext' "$answer")" = "$(skill_unrunnable_shown_note)" ]
+  shown="$(jq -r '.systemMessage' "$answer")"
+  expected="$(skill_organizer_unrunnable_note "$kit/organizer/bin/organizer.sh")"
+  [ "$shown" = "$expected" ]
+  shown="$(jq -r '.hookSpecificOutput.additionalContext' "$answer")"
+  expected="$(skill_unrunnable_shown_note)"
+  [ "$shown" = "$expected" ]
 }
 
 @test "an organizer that cannot be executed is said so to the user" {
   copy_kit
   chmod -x "$kit/organizer/bin/organizer.sh"
   run_hook "$copied_hook" devkit-whats-next
-  [ "$(jq -r '.systemMessage' "$answer")" = "$(skill_organizer_unrunnable_note "$kit/organizer/bin/organizer.sh")" ]
+  shown="$(jq -r '.systemMessage' "$answer")"
+  expected="$(skill_organizer_unrunnable_note "$kit/organizer/bin/organizer.sh")"
+  [ "$shown" = "$expected" ]
 }
 
 @test "a skill file with no name fails loudly rather than staying silent" {
@@ -99,5 +113,6 @@ copy_kit() {
   run --separate-stderr bash -c "$(declare -f skill_event); skill_event devkit-whats-next | '$copied_hook'"
   [ "$status" -ne 0 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(skill_name_unreadable_note "$kit/organizer/skills/whats-next/SKILL.md")" ]
+  expected="$(skill_name_unreadable_note "$kit/organizer/skills/whats-next/SKILL.md")"
+  [ "$stderr" = "$expected" ]
 }

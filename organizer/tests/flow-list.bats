@@ -4,7 +4,7 @@
 
 setup() {
   . "$BATS_TEST_DIRNAME/../lib/flow-list.sh"
-  cd "$BATS_TEST_TMPDIR"
+  cd "$BATS_TEST_TMPDIR" || return
 }
 
 @test "a flow list parses to its items, trimmed, empties dropped" {

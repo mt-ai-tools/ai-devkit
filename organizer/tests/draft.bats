@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the draft command: a draft written into its level, in the
@@ -26,8 +27,10 @@ level_entries() {
   [ "$status" -eq 0 ]
   [ -z "$stderr" ]
   [ "$output" = "$plans/p4-optional/new-item.md" ]
-  [ "$(cat "$plans/p4-optional/new-item.md")" = $'---\nsummary: Something broke.\ndraft: true\nwritten-by: session-1\n---\n\n# Something broke today\n\nThe item\'s own lines.\nTwo of them.' ]
-  [ "$(level_entries p4-optional)" = "new-item.md" ]
+  content="$(cat "$plans/p4-optional/new-item.md")"
+  [ "$content" = $'---\nsummary: Something broke.\ndraft: true\nwritten-by: session-1\n---\n\n# Something broke today\n\nThe item\'s own lines.\nTwo of them.' ]
+  entries="$(level_entries p4-optional)"
+  [ "$entries" = "new-item.md" ]
 }
 
 @test "a draft written passes the check, and is counted by the list and shown by drafts" {
@@ -38,21 +41,25 @@ level_entries() {
   [ -z "$output" ]
   run --separate-stderr organizer list
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$(list_unwritten_heading)
-$(list_unwritten_count_line p1-critical 0)
-$(list_unwritten_count_line p2-required 0)
-$(list_unwritten_named_line p3-conditional 1 an-item)
-$(list_unwritten_count_line p4-optional 1)
-$(list_unwritten_count_line p5-delayed 0)" ]]
+  expected="$(list_unwritten_heading)"
+  expected+=$'\n'"$(list_unwritten_count_line p1-critical 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p2-required 0)"
+  expected+=$'\n'"$(list_unwritten_named_line p3-conditional 1 an-item)"
+  expected+=$'\n'"$(list_unwritten_count_line p4-optional 1)"
+  expected+=$'\n'"$(list_unwritten_count_line p5-delayed 0)"
+  [[ "$output" == *"$expected" ]]
   run --separate-stderr organizer drafts
   [ "$status" -eq 0 ]
-  [ "$output" = "$(drafts_line an-item p3-conditional "An item.")"$'\n'"$(drafts_line new-item p4-optional "Something broke.")" ]
+  expected="$(drafts_line an-item p3-conditional "An item.")"
+  expected+=$'\n'"$(drafts_line new-item p4-optional "Something broke.")"
+  [ "$output" = "$expected" ]
 }
 
 @test "a draft may be a summary and a title alone" {
   run organizer draft p4-optional bare session-1 <<<$'Bare.\n# Bare'
   [ "$status" -eq 0 ]
-  [ "$(cat "$plans/p4-optional/bare.md")" = $'---\nsummary: Bare.\ndraft: true\nwritten-by: session-1\n---\n\n# Bare' ]
+  content="$(cat "$plans/p4-optional/bare.md")"
+  [ "$content" = $'---\nsummary: Bare.\ndraft: true\nwritten-by: session-1\n---\n\n# Bare' ]
 }
 
 @test "a level that is not one of the levels is refused, and nothing is written" {
@@ -61,9 +68,11 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
     run --separate-stderr organizer draft "$level" new-item session-1 <<<$'S.\n# T'
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_bad_level_note "$level" "$meanings")" ]
+    expected="$(refuse_bad_level_note "$level" "$meanings")"
+    [ "$stderr" = "$expected" ]
   done
-  [ -z "$(find "$project" -name 'new-item*')" ]
+  hidden="$(find "$project" -name 'new-item*')"
+  [ -z "$hidden" ]
 }
 
 @test "a draft may be written into any level" {
@@ -79,9 +88,11 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
     run --separate-stderr organizer draft p3-conditional "$name" session-1 <<<$'S.\n# T'
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_bad_name_note "$name")" ]
+    expected="$(refuse_bad_name_note "$name")"
+    [ "$stderr" = "$expected" ]
   done
-  [ "$(level_entries p3-conditional)" = "an-item.md" ]
+  entries="$(level_entries p3-conditional)"
+  [ "$entries" = "an-item.md" ]
 }
 
 @test "a session that is no session id is refused, and nothing is written" {
@@ -89,9 +100,11 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
     run --separate-stderr organizer draft p4-optional new-item "$session" <<<$'S.\n# T'
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_bad_session_note "$session")" ]
+    expected="$(refuse_bad_session_note "$session")"
+    [ "$stderr" = "$expected" ]
   done
-  [ -z "$(level_entries p4-optional)" ]
+  entries="$(level_entries p4-optional)"
+  [ -z "$entries" ]
 }
 
 @test "a name already standing in any level is refused, naming the level, and the file is left as it was" {
@@ -99,15 +112,19 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
   run --separate-stderr organizer draft p4-optional an-item session-1 <<<$'S.\n# T'
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_draft_name_taken_note an-item p3-conditional)" ]
+  expected="$(refuse_draft_name_taken_note an-item p3-conditional)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer draft p3-conditional an-item session-1 <<<$'S.\n# T'
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_draft_name_taken_note an-item p3-conditional)" ]
+  expected="$(refuse_draft_name_taken_note an-item p3-conditional)"
+  [ "$stderr" = "$expected" ]
   cmp "$plans/p3-conditional/an-item.md" "$BATS_TEST_TMPDIR/an-item.md"
   run --separate-stderr organizer draft p4-optional a-brief session-1 <<<$'S.\n# T'
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_draft_name_taken_note a-brief p2-required)" ]
-  [ -z "$(level_entries p4-optional)" ]
+  expected="$(refuse_draft_name_taken_note a-brief p2-required)"
+  [ "$stderr" = "$expected" ]
+  entries="$(level_entries p4-optional)"
+  [ -z "$entries" ]
 }
 
 @test "a name lying directly in the briefs folder is refused, and nothing is written" {
@@ -115,8 +132,10 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
   run --separate-stderr organizer draft p3-conditional flat session-1 <<<$'S.\n# T'
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_draft_name_in_no_level_note flat)" ]
-  [ "$(level_entries p3-conditional)" = "an-item.md" ]
+  expected="$(refuse_draft_name_in_no_level_note flat)"
+  [ "$stderr" = "$expected" ]
+  entries="$(level_entries p3-conditional)"
+  [ "$entries" = "an-item.md" ]
 }
 
 @test "a missing level folder is refused and never made" {
@@ -124,7 +143,8 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
   run --separate-stderr organizer draft p4-optional new-item session-1 <<<$'S.\n# T'
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_no_level_folder_note p4-optional "$plans")" ]
+  expected="$(refuse_no_level_folder_note p4-optional "$plans")"
+  [ "$stderr" = "$expected" ]
   [ ! -e "$plans/p4-optional" ]
 }
 
@@ -133,12 +153,15 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
     run --separate-stderr organizer draft p4-optional new-item session-1 <<<"$input"
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_draft_no_summary_note)" ]
+    expected="$(refuse_draft_no_summary_note)"
+    [ "$stderr" = "$expected" ]
   done
   run --separate-stderr organizer draft p4-optional new-item session-1 </dev/null
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_draft_no_summary_note)" ]
-  [ -z "$(level_entries p4-optional)" ]
+  expected="$(refuse_draft_no_summary_note)"
+  [ "$stderr" = "$expected" ]
+  entries="$(level_entries p4-optional)"
+  [ -z "$entries" ]
 }
 
 # Each the header could not hold: a folded marker, a leading space the reader
@@ -149,9 +172,11 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
     run --separate-stderr organizer draft p4-optional new-item session-1 <<<"$summary"$'\n# T'
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_draft_bad_summary_note)" ]
+    expected="$(refuse_draft_bad_summary_note)"
+    [ "$stderr" = "$expected" ]
   done
-  [ -z "$(level_entries p4-optional)" ]
+  entries="$(level_entries p4-optional)"
+  [ -z "$entries" ]
 }
 
 # A summary carried over two lines reads its second as the text, which then
@@ -161,12 +186,15 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
     run --separate-stderr organizer draft p4-optional new-item session-1 <<<"Summary."$'\n'"$text"
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "$(refuse_draft_no_title_note)" ]
+    expected="$(refuse_draft_no_title_note)"
+    [ "$stderr" = "$expected" ]
   done
   run --separate-stderr organizer draft p4-optional new-item session-1 <<<"Summary only."
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_draft_no_title_note)" ]
-  [ -z "$(level_entries p4-optional)" ]
+  expected="$(refuse_draft_no_title_note)"
+  [ "$stderr" = "$expected" ]
+  entries="$(level_entries p4-optional)"
+  [ -z "$entries" ]
 }
 
 # Two sessions racing for one name: an `ln` of the suite's own, first on the
@@ -174,14 +202,18 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
 # check has passed, then links as the real one would.
 @test "a file put in place by another session after the checks is never overwritten, and no hidden copy is left" {
   real_ln="$(command -v ln)"
+  # shellcheck disable=SC2016 # The fake's own bash expands these, not the test.
   printf '#!/usr/bin/env bash\nprintf "theirs\\n" >"$2"\nexec %s "$@"\n' "$real_ln" >"$fakebin/ln"
   chmod +x "$fakebin/ln"
   run --separate-stderr organizer draft p4-optional new-item session-1 <<<$'Mine.\n# Mine'
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_draft_name_taken_note new-item p4-optional)" ]
-  [ "$(cat "$plans/p4-optional/new-item.md")" = "theirs" ]
-  [ "$(level_entries p4-optional)" = "new-item.md" ]
+  expected="$(refuse_draft_name_taken_note new-item p4-optional)"
+  [ "$stderr" = "$expected" ]
+  content="$(cat "$plans/p4-optional/new-item.md")"
+  [ "$content" = "theirs" ]
+  entries="$(level_entries p4-optional)"
+  [ "$entries" = "new-item.md" ]
 }
 
 @test "a draft that cannot be linked into place is refused in words, leaving nothing" {
@@ -190,8 +222,10 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
   run --separate-stderr organizer draft p4-optional new-item session-1 <<<$'S.\n# T'
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_draft_not_written_note "$plans/p4-optional/new-item.md")" ]
-  [ -z "$(level_entries p4-optional)" ]
+  expected="$(refuse_draft_not_written_note "$plans/p4-optional/new-item.md")"
+  [ "$stderr" = "$expected" ]
+  entries="$(level_entries p4-optional)"
+  [ -z "$entries" ]
 }
 
 @test "a level folder that cannot be written is refused in words, leaving nothing" {
@@ -200,16 +234,20 @@ $(list_unwritten_count_line p5-delayed 0)" ]]
   chmod u+w "$plans/p4-optional"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_draft_not_written_note "$plans/p4-optional/new-item.md")" ]
-  [ -z "$(level_entries p4-optional)" ]
+  expected="$(refuse_draft_not_written_note "$plans/p4-optional/new-item.md")"
+  [ "$stderr" = "$expected" ]
+  entries="$(level_entries p4-optional)"
+  [ -z "$entries" ]
 }
 
 @test "a level, a name or a session missing, or one more argument, is refused with the usage" {
   for args in "p4-optional" "p4-optional new-item" "p4-optional new-item session-1 extra"; do
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086 # Split on purpose: each case is its own count of arguments.
     run --separate-stderr organizer draft $args <<<$'S.\n# T'
     [ "$status" -eq 1 ]
-    [ "$stderr" = "$(refuse_usage_note)" ]
+    expected="$(refuse_usage_note)"
+    [ "$stderr" = "$expected" ]
   done
-  [ -z "$(level_entries p4-optional)" ]
+  entries="$(level_entries p4-optional)"
+  [ -z "$entries" ]
 }

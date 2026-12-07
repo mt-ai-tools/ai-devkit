@@ -1,3 +1,5 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
+# shellcheck disable=SC1010 # done is the organizer's subcommand here, never a loop's end.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for finishing a brief: the brief goes, its name leaves every
@@ -26,8 +28,10 @@ setup() {
   [ ! -e "$marks/media-bucket" ]
   run organizer list
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$(list_ready_line file-trash p3-conditional "Trash.")"* ]]
-  [[ "$output" == *"$(list_waiting_line users-going p2-required "one-reporter, mount-parts")"* ]]
+  expected="$(list_ready_line file-trash p3-conditional "Trash.")"
+  [[ "$output" == *"$expected"* ]]
+  expected="$(list_waiting_line users-going p2-required "one-reporter, mount-parts")"
+  [[ "$output" == *"$expected"* ]]
 }
 
 @test "only the after line changes; every other byte stays as it was" {
@@ -37,7 +41,9 @@ setup() {
   [ "$status" -eq 0 ]
   printf -- '---\nsummary: Odd.\nafter: [one-reporter]\ntouches: [aidk-plans]\ncreates: []\n---\n\nbody  with  spaces\n\tafter: [media-bucket]\nno line ending' >"$BATS_TEST_TMPDIR/odd-expected"
   cmp "$plans/p2-required/odd.md" "$BATS_TEST_TMPDIR/odd-expected"
-  [ "$(cat "$plans/p2-required/one-reporter.md")" = "$(printf -- '---\nsummary: Reporter.\nafter: []\ntouches: [aidk-plans]\ncreates: []\n---\n\n# one-reporter\n\nBody.')" ]
+  content="$(cat "$plans/p2-required/one-reporter.md")"
+  expected="$(printf -- '---\nsummary: Reporter.\nafter: []\ntouches: [aidk-plans]\ncreates: []\n---\n\n# one-reporter\n\nBody.')"
+  [ "$content" = "$expected" ]
 }
 
 @test "the last name leaving an after list leaves it empty, and the brief ready" {
@@ -67,18 +73,21 @@ setup() {
   [ "$output" = "$plans/p1-critical/media-bucket.md"$'\n'"$plans/p3-conditional/file-trash.md"$'\n'"$plans/flat.md"$'\n'"$plans/p2-required/users-going.md" ]
   grep -qx 'after: \[\]' "$plans/flat.md"
   cmp "$plans/p4-optional/item.md" "$BATS_TEST_TMPDIR/item-before"
-  [ -z "$(find "$plans" -name '.*' -type f)" ]
+  hidden="$(find "$plans" -name '.*' -type f)"
+  [ -z "$hidden" ]
 }
 
 @test "a missing brief or a name that is no name is refused, and nothing changes" {
   cp -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
   run --separate-stderr organizer done no-such-brief
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_no_brief_note no-such-brief)" ]
+  expected="$(refuse_no_brief_note no-such-brief)"
+  [ "$stderr" = "$expected" ]
   printf 'keep\n' >"$project/keep.md"
   run --separate-stderr organizer done ../keep
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_bad_name_note ../keep)" ]
+  expected="$(refuse_bad_name_note ../keep)"
+  [ "$stderr" = "$expected" ]
   [ -e "$project/keep.md" ]
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }
@@ -89,7 +98,8 @@ setup() {
   run --separate-stderr organizer done media-bucket
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_header_unreadable_note broken)" ]
+  expected="$(refuse_header_unreadable_note broken)"
+  [ "$stderr" = "$expected" ]
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }
 
@@ -98,6 +108,7 @@ setup() {
 # that stops being readable after the listing. The listing here hands back the
 # rows it read while the file still could be, and the waiter read later fails.
 @test "a waiter whose file stops being readable after the listing refuses the finish, leaving no hidden copy" {
+  # shellcheck source=../lib/done.sh
   . "$lib/done.sh"
   listed="$(list_brief_rows "$plans")"
   list_brief_rows() { printf '%s' "$listed"; }
@@ -107,12 +118,14 @@ setup() {
   chmod u+rw "$plans/p2-required/users-going.md"
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [[ "$stderr" == *"$(refuse_header_unreadable_note users-going)" ]]
+  expected="$(refuse_header_unreadable_note users-going)"
+  [[ "$stderr" == *"$expected" ]]
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }
 
 # regression: an after list that stopped being a list was rewritten as empty.
 @test "a waiter whose after list stops being one after the listing refuses the finish, and nothing changes" {
+  # shellcheck source=../lib/done.sh
   . "$lib/done.sh"
   listed="$(list_brief_rows "$plans")"
   list_brief_rows() { printf '%s' "$listed"; }
@@ -122,6 +135,7 @@ setup() {
   run --separate-stderr finish_brief "$plans" "$marks" media-bucket
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_header_unreadable_note users-going)" ]
+  expected="$(refuse_header_unreadable_note users-going)"
+  [ "$stderr" = "$expected" ]
   diff -r "$plans" "$BATS_TEST_TMPDIR/plans-before"
 }

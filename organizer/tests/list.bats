@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the list: ready, waiting and taken briefs each in their
@@ -21,7 +22,9 @@ setup() {
   brief p2-required file-trash "Deleted files wait before they go." "[]" "[monoframe/mf-media]" "[]"
   run organizer list
   [ "$status" -eq 0 ]
-  [ "$output" = "$(list_ready_heading)"$'\n'"$(list_ready_line file-trash p2-required "Deleted files wait before they go.")" ]
+  expected="$(list_ready_heading)"
+  expected+=$'\n'"$(list_ready_line file-trash p2-required "Deleted files wait before they go.")"
+  [ "$output" = "$expected" ]
 }
 
 @test "a brief with an after list waits, saying on what" {
@@ -30,8 +33,11 @@ setup() {
   brief p2-required users-going "Users going." "[one-reporter, mount-parts]" "[monoframe/mf-users]" "[]"
   run organizer list
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$(list_waiting_heading)"$'\n'"$(list_waiting_line users-going p2-required "one-reporter, mount-parts")"* ]]
-  [[ "$output" != *"$(list_ready_line users-going p2-required "Users going.")"* ]]
+  expected="$(list_waiting_heading)"
+  expected+=$'\n'"$(list_waiting_line users-going p2-required "one-reporter, mount-parts")"
+  [[ "$output" == *"$expected"* ]]
+  unwanted="$(list_ready_line users-going p2-required "Users going.")"
+  [[ "$output" != *"$unwanted"* ]]
 }
 
 @test "sections come in order, parted by a blank line" {
@@ -42,15 +48,13 @@ setup() {
   mark held 0123456789abcdef "2026-10-04T21:15:00Z"
   run organizer list
   [ "$status" -eq 0 ]
-  expected="$(list_ready_heading)
-$(list_ready_line alpha p2-required "Alpha.")
-$(list_ready_line zeta p2-required "Zeta.")
-
-$(list_waiting_heading)
-$(list_waiting_line waits p2-required alpha)
-
-$(list_taken_heading)
-$(list_taken_line held p2-required "15 min" 01234567)"
+  expected="$(list_ready_heading)"
+  expected+=$'\n'"$(list_ready_line alpha p2-required "Alpha.")"
+  expected+=$'\n'"$(list_ready_line zeta p2-required "Zeta.")"
+  expected+=$'\n\n'"$(list_waiting_heading)"
+  expected+=$'\n'"$(list_waiting_line waits p2-required alpha)"
+  expected+=$'\n\n'"$(list_taken_heading)"
+  expected+=$'\n'"$(list_taken_line held p2-required "15 min" 01234567)"
   [ "$output" = "$expected" ]
 }
 
@@ -63,10 +67,14 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   mark stale session-stale-1 "2026-10-01T09:00:00Z"
   run organizer list
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$(list_taken_line fresh p2-required "0 min" session-)"* ]]
-  [[ "$output" == *"$(list_taken_line hours p2-required "29 h" session-)"* ]]
-  [[ "$output" == *"$(list_taken_line stale p2-required "3 d" session-)"* ]]
-  [[ "$output" != *"$(list_ready_heading)"* ]]
+  expected="$(list_taken_line fresh p2-required "0 min" session-)"
+  [[ "$output" == *"$expected"* ]]
+  expected="$(list_taken_line hours p2-required "29 h" session-)"
+  [[ "$output" == *"$expected"* ]]
+  expected="$(list_taken_line stale p2-required "3 d" session-)"
+  [[ "$output" == *"$expected"* ]]
+  unwanted="$(list_ready_heading)"
+  [[ "$output" != *"$unwanted"* ]]
 }
 
 @test "a taken brief is neither ready nor waiting" {
@@ -76,9 +84,12 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   mark second s2 "$now"
   run organizer list
   [ "$status" -eq 0 ]
-  [[ "$output" != *"$(list_ready_heading)"* ]]
-  [[ "$output" != *"$(list_waiting_heading)"* ]]
-  [[ "$output" == *"$(list_taken_line second p2-required "0 min" s2)"* ]]
+  unwanted="$(list_ready_heading)"
+  [[ "$output" != *"$unwanted"* ]]
+  unwanted="$(list_waiting_heading)"
+  [[ "$output" != *"$unwanted"* ]]
+  expected="$(list_taken_line second p2-required "0 min" s2)"
+  [[ "$output" == *"$expected"* ]]
 }
 
 @test "ready briefs in the same place are both listed, and neither is marked" {
@@ -86,7 +97,10 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   brief p2-required frozen-account "Frozen." "[]" "[monoframe/mf-users/src]" "[]"
   run organizer list
   [ "$status" -eq 0 ]
-  [ "$output" = "$(list_ready_heading)"$'\n'"$(list_ready_line file-trash p2-required "Trash.")"$'\n'"$(list_ready_line frozen-account p2-required "Frozen.")" ]
+  expected="$(list_ready_heading)"
+  expected+=$'\n'"$(list_ready_line file-trash p2-required "Trash.")"
+  expected+=$'\n'"$(list_ready_line frozen-account p2-required "Frozen.")"
+  [ "$output" = "$expected" ]
 }
 
 @test "a ready brief in a taken brief's place is marked with the mark's age" {
@@ -95,7 +109,9 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   mark frozen-account abc "2026-10-04T19:30:00Z"
   run organizer list
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$(list_ready_line file-trash p2-required "Trash.")"$'\n'"$(list_same_place_taken_line frozen-account "2 h")"* ]]
+  expected="$(list_ready_line file-trash p2-required "Trash.")"
+  expected+=$'\n'"$(list_same_place_taken_line frozen-account "2 h")"
+  [[ "$output" == *"$expected"* ]]
 }
 
 @test "one brief's touches and another's creates are the same place" {
@@ -104,7 +120,9 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   mark makes abc "2026-10-04T19:30:00Z"
   run organizer list
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$(list_ready_line edits p2-required "Edits.")"$'\n'"$(list_same_place_taken_line makes "2 h")"* ]]
+  expected="$(list_ready_line edits p2-required "Edits.")"
+  expected+=$'\n'"$(list_same_place_taken_line makes "2 h")"
+  [[ "$output" == *"$expected"* ]]
 }
 
 @test "a sibling sharing a prefix is not the same place" {
@@ -122,11 +140,19 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   brief p2-required broken-ready "Broken ready." "[]" "[no-such-folder]" "[]"
   run organizer list
   [ "$status" -eq 1 ]
-  [[ "$output" == "$(list_problems_heading)"$'\n'"$(list_problem_line "$(problem_after_missing_note broken nowhere)")"* ]]
-  [[ "$output" == *"$(list_problem_line "$(problem_touches_missing_note broken-ready no-such-folder)")"* ]]
-  [[ "$output" == *"$(list_ready_line good p2-required "Good.")"* ]]
-  [[ "$output" != *"$(list_ready_line broken-ready p2-required "Broken ready.")"* ]]
-  [[ "$output" != *"$(list_waiting_line broken p2-required nowhere)"* ]]
+  problem="$(problem_after_missing_note broken nowhere)"
+  expected="$(list_problems_heading)"
+  expected+=$'\n'"$(list_problem_line "$problem")"
+  [[ "$output" == "$expected"* ]]
+  problem="$(problem_touches_missing_note broken-ready no-such-folder)"
+  expected="$(list_problem_line "$problem")"
+  [[ "$output" == *"$expected"* ]]
+  expected="$(list_ready_line good p2-required "Good.")"
+  [[ "$output" == *"$expected"* ]]
+  unwanted="$(list_ready_line broken-ready p2-required "Broken ready.")"
+  [[ "$output" != *"$unwanted"* ]]
+  unwanted="$(list_waiting_line broken p2-required nowhere)"
+  [[ "$output" != *"$unwanted"* ]]
 }
 
 @test "a brief whose mark cannot be read is never ready" {
@@ -135,8 +161,10 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   printf 'garbage\n' >"$marks/held"
   run organizer list
   [ "$status" -eq 1 ]
-  [[ "$output" == *"$(problem_mark_unreadable_note held)"* ]]
-  [[ "$output" != *"$(list_ready_line held p2-required "Held.")"* ]]
+  expected="$(problem_mark_unreadable_note held)"
+  [[ "$output" == *"$expected"* ]]
+  unwanted="$(list_ready_line held p2-required "Held.")"
+  [[ "$output" != *"$unwanted"* ]]
 }
 
 @test "an empty briefs folder lists nothing, and a missing one is refused" {
@@ -146,7 +174,8 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   rm -r "$plans"
   run --separate-stderr organizer list
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_no_briefs_folder_note "$plans")" ]
+  expected="$(refuse_no_briefs_folder_note "$plans")"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "a briefs folder set in the config file is the one listed" {
@@ -155,7 +184,9 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   printf -- '---\nsummary: Moved.\nafter: []\ntouches: [docs]\ncreates: []\n---\n' >"$project/docs/plans/p4-optional/moved.md"
   run organizer list
   [ "$status" -eq 0 ]
-  [ "$output" = "$(list_ready_heading)"$'\n'"$(list_ready_line moved p4-optional "Moved.")" ]
+  expected="$(list_ready_heading)"
+  expected+=$'\n'"$(list_ready_line moved p4-optional "Moved.")"
+  [ "$output" = "$expected" ]
 }
 
 @test "a config file the kit refuses stops the list with the config's reason" {
@@ -164,19 +195,23 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   run --separate-stderr organizer list
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(config_path_missing_note 1 AIDK_ORGANIZER "$project/no-such-folder")" ]
+  expected="$(config_path_missing_note 1 AIDK_ORGANIZER "$project/no-such-folder")"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "an unknown subcommand or a wrong count of words is refused with the usage" {
   run --separate-stderr organizer lsit
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_usage_note)" ]
+  expected="$(refuse_usage_note)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer list extra
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_usage_note)" ]
+  expected="$(refuse_usage_note)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer
   [ "$status" -eq 1 ]
-  [ "$stderr" = "$(refuse_usage_note)" ]
+  expected="$(refuse_usage_note)"
+  [ "$stderr" = "$expected" ]
 }
 
 @test "briefs from every level are listed; a draft is never offered, and a brief in no level is a problem only" {
@@ -186,21 +221,19 @@ $(list_taken_line held p2-required "15 min" 01234567)"
   printf -- '---\nsummary: Flat.\nafter: []\ntouches: [aidk-plans]\ncreates: []\n---\n' >"$plans/flat.md"
   run organizer list
   [ "$status" -eq 1 ]
-  expected="$(list_problems_heading)
-$(list_problem_line "$(problem_in_no_level_note flat)")
-
-$(list_ready_heading)
-$(list_ready_line urgent p1-critical "Urgent.")
-
-$(list_waiting_heading)
-$(list_waiting_line later p4-optional urgent)
-
-$(list_unwritten_heading)
-$(list_unwritten_count_line p1-critical 0)
-$(list_unwritten_count_line p2-required 0)
-$(list_unwritten_named_line p3-conditional 1 item)
-$(list_unwritten_count_line p4-optional 0)
-$(list_unwritten_count_line p5-delayed 0)"
+  expected="$(list_problems_heading)"
+  problem="$(problem_in_no_level_note flat)"
+  expected+=$'\n'"$(list_problem_line "$problem")"
+  expected+=$'\n\n'"$(list_ready_heading)"
+  expected+=$'\n'"$(list_ready_line urgent p1-critical "Urgent.")"
+  expected+=$'\n\n'"$(list_waiting_heading)"
+  expected+=$'\n'"$(list_waiting_line later p4-optional urgent)"
+  expected+=$'\n\n'"$(list_unwritten_heading)"
+  expected+=$'\n'"$(list_unwritten_count_line p1-critical 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p2-required 0)"
+  expected+=$'\n'"$(list_unwritten_named_line p3-conditional 1 item)"
+  expected+=$'\n'"$(list_unwritten_count_line p4-optional 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p5-delayed 0)"
   [ "$output" = "$expected" ]
 }
 
@@ -226,18 +259,16 @@ $(list_unwritten_count_line p5-delayed 0)"
   mark z-held s2 "$now"
   run organizer list
   [ "$status" -eq 0 ]
-  expected="$(list_ready_heading)
-$(list_ready_line beta p1-critical "Beta.")
-$(list_ready_line zeta p1-critical "Zeta.")
-$(list_ready_line alpha p3-conditional "Alpha.")
-
-$(list_waiting_heading)
-$(list_waiting_line zz-waits p2-required alpha)
-$(list_waiting_line aaa-waits p4-optional zeta)
-
-$(list_taken_heading)
-$(list_taken_line z-held p2-required "0 min" s2)
-$(list_taken_line a-held p4-optional "0 min" s1)"
+  expected="$(list_ready_heading)"
+  expected+=$'\n'"$(list_ready_line beta p1-critical "Beta.")"
+  expected+=$'\n'"$(list_ready_line zeta p1-critical "Zeta.")"
+  expected+=$'\n'"$(list_ready_line alpha p3-conditional "Alpha.")"
+  expected+=$'\n\n'"$(list_waiting_heading)"
+  expected+=$'\n'"$(list_waiting_line zz-waits p2-required alpha)"
+  expected+=$'\n'"$(list_waiting_line aaa-waits p4-optional zeta)"
+  expected+=$'\n\n'"$(list_taken_heading)"
+  expected+=$'\n'"$(list_taken_line z-held p2-required "0 min" s2)"
+  expected+=$'\n'"$(list_taken_line a-held p4-optional "0 min" s1)"
   [ "$output" = "$expected" ]
 }
 
@@ -247,15 +278,14 @@ $(list_taken_line a-held p4-optional "0 min" s1)"
   mark held-item s1 "$now"
   run organizer list
   [ "$status" -eq 0 ]
-  expected="$(list_taken_heading)
-$(list_taken_line held-item p3-conditional "0 min" s1)
-
-$(list_unwritten_heading)
-$(list_unwritten_count_line p1-critical 0)
-$(list_unwritten_count_line p2-required 0)
-$(list_unwritten_named_line p3-conditional 1 free-item)
-$(list_unwritten_count_line p4-optional 0)
-$(list_unwritten_count_line p5-delayed 0)"
+  expected="$(list_taken_heading)"
+  expected+=$'\n'"$(list_taken_line held-item p3-conditional "0 min" s1)"
+  expected+=$'\n\n'"$(list_unwritten_heading)"
+  expected+=$'\n'"$(list_unwritten_count_line p1-critical 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p2-required 0)"
+  expected+=$'\n'"$(list_unwritten_named_line p3-conditional 1 free-item)"
+  expected+=$'\n'"$(list_unwritten_count_line p4-optional 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p5-delayed 0)"
   [ "$output" = "$expected" ]
 }
 
@@ -268,15 +298,14 @@ $(list_unwritten_count_line p5-delayed 0)"
   draft p4-optional third-someday "Third."
   run organizer list
   [ "$status" -eq 0 ]
-  expected="$(list_ready_heading)
-$(list_ready_line ready-one p2-required "Ready.")
-
-$(list_unwritten_heading)
-$(list_unwritten_count_line p1-critical 0)
-$(list_unwritten_count_line p2-required 0)
-$(list_unwritten_named_line p3-conditional 2 "aa-when-asked, zz-on-trigger")
-$(list_unwritten_count_line p4-optional 3)
-$(list_unwritten_count_line p5-delayed 0)"
+  expected="$(list_ready_heading)"
+  expected+=$'\n'"$(list_ready_line ready-one p2-required "Ready.")"
+  expected+=$'\n\n'"$(list_unwritten_heading)"
+  expected+=$'\n'"$(list_unwritten_count_line p1-critical 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p2-required 0)"
+  expected+=$'\n'"$(list_unwritten_named_line p3-conditional 2 "aa-when-asked, zz-on-trigger")"
+  expected+=$'\n'"$(list_unwritten_count_line p4-optional 3)"
+  expected+=$'\n'"$(list_unwritten_count_line p5-delayed 0)"
   [ "$output" = "$expected" ]
 }
 
@@ -285,15 +314,15 @@ $(list_unwritten_count_line p5-delayed 0)"
   printf -- '---\ndraft: true\n---\n' >"$plans/p3-conditional/no-summary.md"
   run organizer list
   [ "$status" -eq 1 ]
-  expected="$(list_problems_heading)
-$(list_problem_line "$(problem_missing_field_note no-summary summary)")
-
-$(list_unwritten_heading)
-$(list_unwritten_count_line p1-critical 0)
-$(list_unwritten_count_line p2-required 0)
-$(list_unwritten_count_line p3-conditional 0)
-$(list_unwritten_named_line p4-optional 1 when-asked)
-$(list_unwritten_count_line p5-delayed 0)"
+  expected="$(list_problems_heading)"
+  problem="$(problem_missing_field_note no-summary summary)"
+  expected+=$'\n'"$(list_problem_line "$problem")"
+  expected+=$'\n\n'"$(list_unwritten_heading)"
+  expected+=$'\n'"$(list_unwritten_count_line p1-critical 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p2-required 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p3-conditional 0)"
+  expected+=$'\n'"$(list_unwritten_named_line p4-optional 1 when-asked)"
+  expected+=$'\n'"$(list_unwritten_count_line p5-delayed 0)"
   [ "$output" = "$expected" ]
 }
 
@@ -303,12 +332,12 @@ $(list_unwritten_count_line p5-delayed 0)"
   draft p4-optional someday "Someday."
   run organizer list
   [ "$status" -eq 0 ]
-  expected="$(list_unwritten_heading)
-$(list_unwritten_named_line p1-critical 1 urgent-item)
-$(list_unwritten_count_line p2-required 1)
-$(list_unwritten_count_line p3-conditional 0)
-$(list_unwritten_count_line p4-optional 1)
-$(list_unwritten_count_line p5-delayed 0)"
+  expected="$(list_unwritten_heading)"
+  expected+=$'\n'"$(list_unwritten_named_line p1-critical 1 urgent-item)"
+  expected+=$'\n'"$(list_unwritten_count_line p2-required 1)"
+  expected+=$'\n'"$(list_unwritten_count_line p3-conditional 0)"
+  expected+=$'\n'"$(list_unwritten_count_line p4-optional 1)"
+  expected+=$'\n'"$(list_unwritten_count_line p5-delayed 0)"
   [ "$output" = "$expected" ]
 }
 
@@ -318,20 +347,23 @@ $(list_unwritten_count_line p5-delayed 0)"
   draft p3-conditional good-draft "Good."
   draft p3-conditional bad-draft ">"
   # A cut that fails where it takes the brief off a problem row.
+  real_cut="$(command -v cut)"
   cat >"$fakebin/cut" <<EOF
 #!/usr/bin/env bash
 case " \$* " in *" -f 1 "*) exit 2 ;; esac
-exec $(command -v cut) "\$@"
+exec $real_cut "\$@"
 EOF
   chmod +x "$fakebin/cut"
   run --separate-stderr organizer list
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_list_unfinished_note)" ]
+  expected="$(refuse_list_unfinished_note)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer drafts
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_drafts_unfinished_note)" ]
+  expected="$(refuse_drafts_unfinished_note)"
+  [ "$stderr" = "$expected" ]
 }
 
 # regression: level order read from a substitution whose failure went unseen.
@@ -339,18 +371,21 @@ EOF
   brief p2-required ready-one "Ready." "[]" "[aidk-plans]" "[]"
   draft p3-conditional good-draft "Good."
   # A sort that fails where it orders rows by level, as only the level order does.
+  real_sort="$(command -v sort)"
   cat >"$fakebin/sort" <<EOF
 #!/usr/bin/env bash
 case " \$* " in *" -k1,1n "*) exit 2 ;; esac
-exec $(command -v sort) "\$@"
+exec $real_sort "\$@"
 EOF
   chmod +x "$fakebin/sort"
   run --separate-stderr organizer list
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_list_unfinished_note)" ]
+  expected="$(refuse_list_unfinished_note)"
+  [ "$stderr" = "$expected" ]
   run --separate-stderr organizer drafts
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  [ "$stderr" = "$(refuse_drafts_unfinished_note)" ]
+  expected="$(refuse_drafts_unfinished_note)"
+  [ "$stderr" = "$expected" ]
 }

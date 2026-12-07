@@ -25,20 +25,26 @@ setup() {
 @test "an age is minutes under an hour, hours under two days, days beyond" {
   now=2026-10-04T21:30:00Z
   run format_age 2026-10-04T21:15:01Z "$now"
-  [ "$output" = "$(age_minutes_words 14)" ]
+  expected="$(age_minutes_words 14)"
+  [ "$output" = "$expected" ]
   run format_age 2026-10-04T20:30:01Z "$now"
-  [ "$output" = "$(age_minutes_words 59)" ]
+  expected="$(age_minutes_words 59)"
+  [ "$output" = "$expected" ]
   run format_age 2026-10-04T20:30:00Z "$now"
-  [ "$output" = "$(age_hours_words 1)" ]
+  expected="$(age_hours_words 1)"
+  [ "$output" = "$expected" ]
   run format_age 2026-10-02T21:30:01Z "$now"
-  [ "$output" = "$(age_hours_words 47)" ]
+  expected="$(age_hours_words 47)"
+  [ "$output" = "$expected" ]
   run format_age 2026-10-02T21:30:00Z "$now"
-  [ "$output" = "$(age_days_words 2)" ]
+  expected="$(age_days_words 2)"
+  [ "$output" = "$expected" ]
 }
 
 @test "a stamp ahead of now is no time at all, and a bad one is refused" {
   run format_age 2026-10-05T00:00:00Z 2026-10-04T21:30:00Z
-  [ "$output" = "$(age_minutes_words 0)" ]
+  expected="$(age_minutes_words 0)"
+  [ "$output" = "$expected" ]
   run format_age yesterday 2026-10-04T21:30:00Z
   [ "$status" -eq 1 ]
 }

@@ -1,3 +1,4 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the session-end hook: the ending session's marks are
@@ -35,11 +36,13 @@ run_hook() {
   mark file-trash session-1 "$now"
   run_hook '{"reason":"other"}'
   [ "$status" -eq 0 ]
-  [ "$stderr" = "$(end_no_session_note)" ]
+  expected="$(end_no_session_note)"
+  [ "$stderr" = "$expected" ]
   [ -e "$marks/file-trash" ]
   run_hook 'not json'
   [ "$status" -eq 0 ]
-  [ "$stderr" = "$(end_no_session_note)" ]
+  expected="$(end_no_session_note)"
+  [ "$stderr" = "$expected" ]
   [ -e "$marks/file-trash" ]
 }
 
@@ -47,6 +50,8 @@ run_hook() {
   mark file-trash session-1 "$now"
   run_hook '{"session_id":"../session-1"}'
   [ "$status" -eq 0 ]
-  [ "$stderr" = "$(refuse_bad_session_note ../session-1)"$'\n'"$(end_not_freed_note ../session-1)" ]
+  expected="$(refuse_bad_session_note ../session-1)"
+  expected+=$'\n'"$(end_not_freed_note ../session-1)"
+  [ "$stderr" = "$expected" ]
   [ -e "$marks/file-trash" ]
 }
