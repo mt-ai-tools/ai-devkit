@@ -13,6 +13,7 @@ setup() {
   kit="$BATS_TEST_TMPDIR/kit"
   mkdir -p "$kit/lib"
   cp -r "$BATS_TEST_DIRNAME/../readers" "$kit/lib/readers"
+  # shellcheck source=../readers/config.sh
   . "$kit/lib/readers/config.sh"
   kit="$(cd "$kit" && pwd)"
   project="$BATS_TEST_TMPDIR/project"
