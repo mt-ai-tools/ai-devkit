@@ -20,19 +20,39 @@ summary: Ship the tests with the change, not after it.
 
 How much is enough:
 
-- Every public function gets two tests: one good input showing what it
-  promises, one bad input showing how it refuses. That is the floor. Above
-  it, at most one test per distinct answer the function can give, never one
-  per way it gives it.
-- A bug fix's test carries a one-line comment beginning `// regression:` that
-  names the bug it guards. No other test carries a category label.
-- More is owed only where a failure would be invisible in use — an
-  authentication path, a data write — because there the tests are the only
-  witness.
+Pick the level by asking: if this is wrong, who finds out, and what is
+lost? When unsure, take the higher one.
+
+```
++-------+---------------------------+--------------------------------+------------------+
+| Level | If it is wrong            | Tests owed                     | Stop when        |
++=======+===========================+================================+==================+
+| A     | harm nobody sees:         | every distinct answer;         | every answer and |
+|       | data lost or leaked,      | the stranger refused: nobody   | every stranger   |
+|       | rights wrong,             | signed in, the wrong role,     | has its test     |
+|       | money wrong               | someone else's record;         |                  |
+|       |                           | where it touches the database, |                  |
+|       |                           | against a real one             |                  |
++-------+---------------------------+--------------------------------+------------------+
+| B     | a user sees a wrong       | each distinct answer once,     | every answer     |
+|       | result; nothing is lost   | through the module's entry     | has one test     |
+|       |                           | points; an edge value counts   |                  |
+|       |                           | as an answer of its own        |                  |
++-------+---------------------------+--------------------------------+------------------+
+| C     | it looks wrong, is seen   | the screen renders, and        | those two pass   |
+|       | at once and fixed cheaply | its main action works          |                  |
++-------+---------------------------+--------------------------------+------------------+
+| D     | the type check or the     | none                           | —                |
+|       | build would catch it      |                                |                  |
++-------+---------------------------+--------------------------------+------------------+
+```
+
+- A bug fix shows the behaviour that went wrong in a test, written as any
+  test of its level, failing before the fix and passing after. The test
+  names what the code does; the bug's story stays in the commit.
+- A surface still changing shape is level C until it settles.
 - A feature about several things relating — grouped, shared, ordered,
   ranked, colliding — is not proved with one of them: with one, every
   reading of the code passes.
-- A door's tests include the stranger: nobody signed in, the wrong role,
-  and someone else's record, each refused. The invited caller proves the
-  door opens; only the stranger proves it closes.
-- A surface still changing shape gets the floor and nothing more.
+- Tests past a level's stopping point are a finding: the reviewer names
+  them, and the operator decides whether they are loosened or removed.
