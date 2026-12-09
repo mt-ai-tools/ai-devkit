@@ -106,7 +106,7 @@ Run a review.
    whoever types it.
 
    The fix is made by the `fixer` agent. Launch it with the finding, the
-   plan, the two locations step 4 passed on, where the kit is mounted from,
+   plan, the two locations step 4 forwarded, where the kit is mounted from,
    and the decision the fix rests
    on. Every finding gets a new fixer: one carrying the last fix in its
    context reads this site through it.

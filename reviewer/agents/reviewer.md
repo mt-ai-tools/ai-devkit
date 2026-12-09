@@ -113,7 +113,7 @@ that the work which produced it was judged.
 
 The invocation names the rules directory and the shapes directory: the
 kit's turn-start hook prints both every turn, and the command that
-launches you passes them on. Read every file in both. Those are the
+launches you forwards them. Read every file in both. Those are the
 policy — enforce them from their own text. They have one home and are not
 restated here. A shape is judged exactly as a rule is: below, a rule
 means either.
