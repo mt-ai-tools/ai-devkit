@@ -9,7 +9,7 @@
 # project may bring its own rulebook, and the one the kit ships is a preset it
 # falls back on, not a part of its machinery. Unlike other folders the kit
 # reads, the rules are required, so a missing one is not made silent here: the
-# path is handed on all the same, and the digest refuses the turn over it. The
+# path is forwarded all the same, and the digest refuses the turn over it. The
 # shapes are looked up and required the same way. A config file the reader
 # refuses fails either lookup, with the reader's own reason already on stderr;
 # a caller must let that failure end it, or the operator is shown the wrong
