@@ -15,4 +15,4 @@ summary: What cannot be decided is refused, a refusal says only stop, and a secr
 - A refusal tells the caller to stop, never which check failed or
   whether the thing asked about exists. What went wrong is for the log.
 - A secret lives only where the deployment reads it: never in a commit,
-  a log line, a failure message, a fixture, a URL or a command line.
+  a log line, a failure message, a fixture or a URL.
