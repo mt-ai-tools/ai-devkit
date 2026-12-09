@@ -14,7 +14,9 @@ Prose follows the writing rules of Simplified Technical English
   speech.
 - A verb carries the action, never a noun made from a verb.
 - One word has one meaning, and one thing has one name.
-- Prose about code calls a thing by the code's name for it.
+- Prose about code calls a thing by its plain kind — a button, a dialog, a
+  list — and keeps that one word for it, never a synonym and never its
+  identifier.
 - Every word carries information. Padding goes, and so does what an
   earlier sentence already says.
 - Leave out only words the reader can fill in. Keep every word that
