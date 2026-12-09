@@ -50,6 +50,9 @@ A project mounts the kit whole:
   more work to an agent that has already reported.
 - The workflow's compact note runs at the turn-start event. Without it
   a session that has grown long is never told to compact.
+- The workflow's shell-write question runs before the host's shell tool.
+  Without it a shell command changes, unasked, a file the project's
+  settings let an edit change only on the operator's yes.
 
 GNU parallel is optional: the kit's tests reach the same result
 without it.
