@@ -78,6 +78,14 @@ the session reads and commits, and the commit-per-chunk rule binds it there.
 
 ## Verify
 
+A test is written only where the ship-tests shape owes one, in the block
+that shape names. Where that block is not one the step changes, stop and
+report it. Where the step's proof asks for a test the shape does not owe,
+stop and report that. Never write the test at the using place instead. A
+gap the shape says to report is named under Noticed; the step does not
+stop for it. A test written only to drive the build is removed before
+reporting. Only a kept test is proved.
+
 Verifying means the step is watched failing, not merely watched passing.
 Every test the step added or changed, and every test over code the step
 changed, is proved so: break what it asserts, run the test file that should
@@ -94,6 +102,15 @@ building fails every test and proves nothing about the one it was aimed at.
 A type-level test, whose break shows only as a type error, is named by its
 file and line instead, and is red only on a type error there.
 Several breaks may go out in one turn, one call each.
+
+An old test the step's change turns red is brought in line with the
+change. It is never loosened to pass, and deleted only where the step
+removes its behaviour. That holds whether or not the shape still owes the
+test. One the shape no longer owes is named under Noticed; removing it is
+not the builder's. A step that changed what a screen draws runs the check
+over every screen with the suites. That check is not broken again for a
+screen the step changed: its own block proved it. Never write a test, or
+save a picture, to replace a person's look at a screen.
 
 While working, run only the test files the change touches. At the end,
 once, before reporting, run each suite kind the package carries, and the

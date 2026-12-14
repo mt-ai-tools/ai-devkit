@@ -1,5 +1,5 @@
 ---
-description: Sweeping, reviewing and closing a brief, and pausing or ending the session.
+description: Sweeping and reviewing a brief, the operator's look at changed screens, closing a brief, and pausing or ending the session.
 ---
 
 # Close
@@ -37,9 +37,47 @@ Do:
   <reviewers> reviewers."
 - On yes, the session runs the review command over their commits.
 
+## Looking at changed screens
+When:
+- the operator said no to a brief's review; or
+- a review's fixes are committed; or
+- a draft taken as small work is fixed and committed; or
+- a small fix outside any brief or draft that changed a screen
+  is committed.
+Do, in this order:
+1. The session lists the files changed by every commit made
+   for the brief, the draft or the small fix:
+   - the commits its built marks record;
+   - the commits the review's notes name;
+   - each other commit the session made for it.
+   A commit the session cannot place counts as made for it.
+2. From those files, the session lists each changed screen. It
+   adds each changed shared piece that draws, with one screen
+   that shows it.
+3. Where the list is empty, the session says so and continues.
+4. The session gives the operator the list, with where each
+   screen opens on a running copy that holds those commits.
+   It waits for the operator's answer.
+5. The session sorts what the operator finds wrong as
+   s1-intake.md says.
+6. The session runs these steps again over each fix that
+   changes a screen. It counts each such fix among the small
+   fixes to review.
+Don't:
+- The session doesn't finish the brief or draft, or call the
+  small fix done, before the operator answers.
+- The session doesn't take the list from a builder's or a
+  fixer's report. A report ends with the session's memory,
+  and a commit does not.
+- The look approves no test, and no test is written in its
+  place. A fault the look finds is fixed as any fault, with
+  the tests the ship-tests shape owes.
+
 ## Closing a brief
-When: the operator said no to a review, or the review's fixes are
-  committed.
+When: the look at changed screens is done:
+- it found no screen; or
+- the operator answered, the session sorted every find, and
+  every fix that changed a screen had its own look.
 Do:
 - The session finishes the brief with the organizer's done
   command, and commits what it changed.

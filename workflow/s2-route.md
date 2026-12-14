@@ -64,6 +64,8 @@ Do:
   else the builder's own file asks for.
 - Commit the fix.
 - Report what changed, as short as it allows.
+- Where the fix is outside any brief or draft and changed a screen, run
+  the look at changed screens (s5-close.md).
 
 ## Planning big work
 When: the session sorted new work as bigger.

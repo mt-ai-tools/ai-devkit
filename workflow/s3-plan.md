@@ -49,7 +49,8 @@ Do, in this order:
    what holds; a choice this raises is sorted as s1-intake.md says.
 3. The session fixes it as small work (s2-route.md); where nothing
    is left to fix, it says why instead.
-4. The session finishes the draft with the organizer's done
+4. The session runs the look at changed screens, as s5-close.md says.
+5. The session finishes the draft with the organizer's done
    command, and commits what it changed.
 
 ## A small draft proves bigger

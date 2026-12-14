@@ -137,7 +137,12 @@ Do, in this order, and nothing else:
    so one builder, after reading the whole brief and the code the step
    needs, finishes well under the kit's builder size line. A long
    brief, or a step over code long to read, leaves less room to build,
-   so its steps are smaller.
+   so its steps are smaller. A step's proof asks for a test only where
+   the ship-tests shape owes one, in the block that shape names. No proof
+   asks for a picture or for a test of a screen's look. None asks for a
+   test of a behaviour another block makes. A step that owes no test
+   names the suites that must pass. A step that changes what a screen
+   draws also names the check over every screen.
    Neighbouring pieces in one module that belong in one commit, and
    that one builder could finish together well under that line, are
    one step, each piece keeping its own proof. A piece needing the
