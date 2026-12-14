@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Where the kit finds the material it reads, in one place: the config file's
-# name, the defaults, and the reader that resolves each key to a path. Sourced,
-# never executed.
+# The kit's settings, in one place: the config file's name, each setting's
+# default and what it names, and the reader that resolves each key to a path
+# or a word. Sourced, never executed.
 #
 # The file is read every turn by every session, so it is read line by line as
 # `KEY=value` and never sourced or run: anyone able to edit it would otherwise
@@ -17,17 +17,30 @@ CONFIG_FILE_NAME="aidk-config.env"
 # repeated what a plain path already means.
 CONFIG_KIT_TOKEN="{ai-devkit}"
 
-# Every key the kit reads, with its default, in the order the example lists
-# them. This is the defaults' one home; the shipped example repeats them for
-# the operator to copy, and a test keeps the two equal.
-CONFIG_DEFAULTS=(
-  "AIDK_RULES={ai-devkit}/presets/rules"
-  "AIDK_SHAPES={ai-devkit}/presets/shapes"
-  "AIDK_CONVENTIONS=aidk-conventions"
-  "AIDK_PLANS=aidk-plans"
-  "AIDK_REVIEW=aidk-review"
-  "AIDK_ORGANIZER=aidk-organizer"
-  "AIDK_CLEAN_COPY=aidk-clean-copy"
+# What a setting names. A kept setting names material the project keeps for
+# the kit; a command names a file the kit runs; a pool names a folder where
+# the kit makes folders of its own. A word is no path: it is one of a fixed
+# few words.
+CONFIG_KIND_KEPT="kept"
+CONFIG_KIND_COMMAND="command"
+CONFIG_KIND_POOL="pool"
+CONFIG_KIND_WORD="word"
+
+# Every key the kit reads, in the order the example lists them, as "<KEY>
+# <kind> <default>"; a word setting then lists the other words it may be.
+# This is the defaults' one home; the shipped example repeats them for the
+# operator to copy, and a test keeps the two equal.
+CONFIG_SETTINGS=(
+  "AIDK_RULES $CONFIG_KIND_KEPT {ai-devkit}/presets/rules"
+  "AIDK_SHAPES $CONFIG_KIND_KEPT {ai-devkit}/presets/shapes"
+  "AIDK_CONVENTIONS $CONFIG_KIND_KEPT aidk-conventions"
+  "AIDK_PLANS $CONFIG_KIND_KEPT aidk-plans"
+  "AIDK_REVIEW $CONFIG_KIND_KEPT aidk-review"
+  "AIDK_ORGANIZER $CONFIG_KIND_KEPT aidk-organizer"
+  "AIDK_CLEAN_COPY $CONFIG_KIND_COMMAND aidk-clean-copy"
+  "AIDK_VERSION_CONTROL_COPIES $CONFIG_KIND_POOL ../aidk-copies"
+  "AIDK_VERSION_CONTROL_AFTER_COPY $CONFIG_KIND_COMMAND aidk-after-copy"
+  "AIDK_VERSION_CONTROL_SUB_REPOSITORIES $CONFIG_KIND_WORD pinned default-branch"
 )
 
 # The separator between the parts of a row this reader hands back: the ASCII
@@ -71,6 +84,10 @@ config_key_twice_note() {
   printf '%s, line %s: %s is set again; line %s set it already.\n' "$CONFIG_FILE_NAME" "$1" "$2" "$3"
 }
 
+config_bad_word_note() {
+  printf '%s, line %s: %s is set to "%s"; it takes only one of: %s.\n' "$CONFIG_FILE_NAME" "$1" "$2" "$3" "$4"
+}
+
 config_path_missing_note() {
   printf '%s, line %s: %s is set to %s, which does not exist.\n' "$CONFIG_FILE_NAME" "$1" "$2" "$3"
 }
@@ -83,16 +100,82 @@ config_unasked_key_note() {
   printf 'The kit reads no configuration key named %s.\n' "$1"
 }
 
+config_word_not_path_note() {
+  printf '%s takes a word, not a path.\n' "$1"
+}
+
+config_path_not_word_note() {
+  printf '%s takes a path, not a word.\n' "$1"
+}
+
 # --- Transforms: values in, values out.
 
-# True if the key is one the kit reads. Read off the defaults, so a key gains
-# its place in the file the moment it gains a default, and never otherwise.
-is_config_key() {
-  local default
-  for default in "${CONFIG_DEFAULTS[@]}"; do
-    [ "${default%%=*}" = "$1" ] && return 0
+# The row of the settings table for a key, or a non-zero status where the kit
+# reads no such key.
+config_row_for() {
+  local row
+  for row in "${CONFIG_SETTINGS[@]}"; do
+    [ "${row%% *}" = "$1" ] || continue
+    printf '%s\n' "$row"
+    return 0
   done
   return 1
+}
+
+# True if the key is one the kit reads. Read off the settings table, so a key
+# gains its place in the file the moment it gains a default, and never
+# otherwise.
+is_config_key() {
+  config_row_for "$1" >/dev/null
+}
+
+# What a key's setting names: one of the CONFIG_KIND_ words.
+config_kind_of() {
+  local row key kind rest
+  row="$(config_row_for "$1")" || return 1
+  read -r key kind rest <<<"$row"
+  printf '%s\n' "$kind"
+}
+
+# A key's default. A word setting's default is the first of its words.
+config_default_of() {
+  local row key kind rest
+  row="$(config_row_for "$1")" || return 1
+  read -r key kind rest <<<"$row"
+  [ "$kind" = "$CONFIG_KIND_WORD" ] && rest="${rest%% *}"
+  printf '%s\n' "$rest"
+}
+
+# The words a word setting takes, its default first, one per line; nothing
+# for a setting that names a path.
+config_words_of() {
+  local row key kind rest words
+  row="$(config_row_for "$1")" || return 1
+  read -r key kind rest <<<"$row"
+  [ "$kind" = "$CONFIG_KIND_WORD" ] || return 0
+  read -ra words <<<"$rest"
+  printf '%s\n' "${words[@]}"
+}
+
+# True if the value is one of the words a word setting takes.
+is_config_word() {
+  local words word
+  words="$(config_words_of "$1")" || return 1
+  while IFS= read -r word; do
+    [ "$word" = "$2" ] && return 0
+  done <<<"$words"
+  return 1
+}
+
+# Every key with its default, as "<KEY>=<default>" in the table's order: the
+# lines the shipped example holds, each behind a `#`.
+list_config_defaults() {
+  local row key default
+  for row in "${CONFIG_SETTINGS[@]}"; do
+    key="${row%% *}"
+    default="$(config_default_of "$key")"
+    printf '%s=%s\n' "$key" "$default"
+  done
 }
 
 # One line of the file, given its number: nothing for a blank line or a
@@ -126,6 +209,13 @@ parse_config_line() {
     *\"* | *\'* | *\`* | *\$* | *\\*)
       config_shell_value_note "$number" "$key" >&2; return 1 ;;
   esac
+  local kind words
+  kind="$(config_kind_of "$key")"
+  if [ "$kind" = "$CONFIG_KIND_WORD" ] && ! is_config_word "$key" "$value"; then
+    words="$(config_words_of "$key")"
+    config_bad_word_note "$number" "$key" "$value" "${words//$'\n'/, }" >&2
+    return 1
+  fi
   local rest="${value//"$CONFIG_KIT_TOKEN"/}" part
   case "$rest" in
     *[{}]*)
@@ -212,50 +302,73 @@ find_config_settings() {
   parse_config_settings <"$file"
 }
 
-# Every key the kit reads, as "<KEY><CONFIG_US><absolute path>", in the
-# defaults' order. The whole file is judged on every call, so no caller acts on
-# a file another caller would refuse.
+# Every key the kit reads, as "<KEY><CONFIG_US><kind><CONFIG_US><value>", in
+# the settings table's order: the value is an absolute path, or for a word
+# setting the word. The whole file is judged on every call, so no caller acts
+# on a file another caller would refuse.
 #
 # A path set in the file must exist: a typo must not pass. A default whose
-# folder is missing is handed back all the same, and staying silent about it is
+# path is missing is handed back all the same, and staying silent about it is
 # the caller's — no key is special here, so whether one is required is decided
 # by whoever looks it up. Since a missing set path never gets this far, a path
 # that does not exist is always a default. The rows are handed back only once
 # every key has passed, so a refusal never leaves a caller holding half a list.
-list_config_paths() {
-  local root kit settings default key found number value path rows=""
+list_config_values() {
+  local root kit settings row key kind found number value rows=""
   root="$(get_project_root)"
   kit="$(get_kit_dir)"
   settings="$(find_config_settings "$root/$CONFIG_FILE_NAME")" || return 1
-  for default in "${CONFIG_DEFAULTS[@]}"; do
-    key="${default%%=*}"
+  for row in "${CONFIG_SETTINGS[@]}"; do
+    key="${row%% *}"
+    kind="$(config_kind_of "$key")"
     found="$(config_setting_for "$key" "$settings")"
     if [ -n "$found" ]; then
       number="${found%%"$CONFIG_US"*}"
       value="${found#*"$CONFIG_US"}"
     else
       number=""
-      value="${default#*=}"
+      value="$(config_default_of "$key")"
     fi
-    path="$(resolve_config_value "$value" "$kit" "$root")"
-    if [ -n "$number" ] && [ ! -e "$path" ]; then
-      config_path_missing_note "$number" "$key" "$path" >&2
-      return 1
+    if [ "$kind" != "$CONFIG_KIND_WORD" ]; then
+      value="$(resolve_config_value "$value" "$kit" "$root")"
+      if [ -n "$number" ] && [ ! -e "$value" ]; then
+        config_path_missing_note "$number" "$key" "$value" >&2
+        return 1
+      fi
     fi
-    rows+="$key$CONFIG_US$path"$'\n'
+    rows+="$key$CONFIG_US$kind$CONFIG_US$value"$'\n'
   done
   printf '%s' "$rows"
 }
 
-# The absolute path for one key. Refused where the file is refused, whichever
-# key it is wrong about, and where the key is not one the kit reads.
-get_config_path() {
-  local key="$1" paths row
-  is_config_key "$key" || { config_unasked_key_note "$key" >&2; return 1; }
-  paths="$(list_config_paths)" || return 1
+# The value for one key the kit reads, path or word alike. Refused where the
+# file is refused, whichever key it is wrong about. It hands back nothing for
+# a key the kit does not read, so its caller refuses that key first.
+find_config_value() {
+  local key="$1" values row kind_and_value
+  values="$(list_config_values)" || return 1
   while IFS= read -r row; do
     [ "${row%%"$CONFIG_US"*}" = "$key" ] || continue
-    printf '%s\n' "${row#*"$CONFIG_US"}"
+    kind_and_value="${row#*"$CONFIG_US"}"
+    printf '%s\n' "${kind_and_value#*"$CONFIG_US"}"
     return 0
-  done <<<"$paths"
+  done <<<"$values"
+}
+
+# The absolute path for one key that names a path. A word key is refused, so a
+# caller never takes a word for a path.
+get_config_path() {
+  local key="$1" kind
+  kind="$(config_kind_of "$key")" || { config_unasked_key_note "$key" >&2; return 1; }
+  [ "$kind" != "$CONFIG_KIND_WORD" ] || { config_word_not_path_note "$key" >&2; return 1; }
+  find_config_value "$key"
+}
+
+# The word for one key that takes a word. A path key is refused, so a caller
+# never takes a path for a word.
+get_config_word() {
+  local key="$1" kind
+  kind="$(config_kind_of "$key")" || { config_unasked_key_note "$key" >&2; return 1; }
+  [ "$kind" = "$CONFIG_KIND_WORD" ] || { config_path_not_word_note "$key" >&2; return 1; }
+  find_config_value "$key"
 }
