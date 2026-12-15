@@ -1,30 +1,108 @@
 bats_require_minimum_version 1.5.0
 
-# Behavior tests for the config reader: no file means the defaults, a setting
+# Behavior tests for the config reader: the project root found from the kit's
+# own place and never from the caller's, no file means the defaults, a setting
 # moves one key, every line outside the grammar is refused naming its line, a
 # set path must exist while a missing default is only reported, a word setting
 # takes only its words, the file is never run, and the shipped example stays
 # equal to the defaults.
 
-# The reader is loaded from a private copy of the kit, so `{ai-devkit}` points
-# somewhere a test may build folders in without touching the real kit. The
-# tests run from a folder that is not the project root, so a path read from
-# the working directory instead of the root shows up as a failure.
+# The reader is loaded from a copy of the kit's readers laid as a plain folder
+# into a throwaway git project, so `{ai-devkit}` points somewhere a test may
+# build folders in without touching the real kit, and the project is the one
+# around the laid copy. The tests run from a folder that is not the project
+# root, so a path read from the working directory instead of the root shows up
+# as a failure.
 setup() {
-  kit="$BATS_TEST_TMPDIR/kit"
-  mkdir -p "$kit/lib"
-  cp -r "$BATS_TEST_DIRNAME/../readers" "$kit/lib/readers"
+  # Git reads no config but the suite's own: a home of its own for the
+  # inherited global level, and no system level.
+  export HOME="$BATS_TEST_TMPDIR/home"
+  export GIT_CONFIG_NOSYSTEM=1
+  export GIT_AUTHOR_NAME=suite GIT_AUTHOR_EMAIL=suite@example.invalid
+  export GIT_COMMITTER_NAME=suite GIT_COMMITTER_EMAIL=suite@example.invalid
+  top="$(cd "$BATS_TEST_TMPDIR" && pwd -P)"
+  mkdir -p "$HOME" "$top/elsewhere"
+  project="$top/project"
+  kit="$project/tools/kit"
+  repository_at "$project"
+  lay_kit "$kit"
   # shellcheck source=../readers/config.sh
   . "$kit/lib/readers/config.sh"
-  kit="$(cd "$kit" && pwd)"
-  project="$BATS_TEST_TMPDIR/project"
-  mkdir "$project"
-  export CLAUDE_PROJECT_DIR="$project"
-  mkdir "$BATS_TEST_TMPDIR/elsewhere"
-  cd "$BATS_TEST_TMPDIR/elsewhere" || return
+  cd "$top/elsewhere" || return
   config="$project/aidk-config.env"
   example="$BATS_TEST_DIRNAME/../../aidk-config.env.example"
   us=$'\037'
+}
+
+# A repository at the folder, with one commit.
+repository_at() {
+  git init --quiet -b main "$1"
+  git -C "$1" commit --quiet --allow-empty -m "first"
+}
+
+# The kit's readers, copied into the folder given as the kit's root.
+lay_kit() {
+  mkdir -p "$1/lib"
+  cp -R "$BATS_TEST_DIRNAME/../readers" "$1/lib/readers"
+}
+
+# The kit as a repository of its own at the folder given, inside the
+# repository given, committed there as a sub-repository.
+mount_kit() {
+  local into="$1" path="$2"
+  git init --quiet -b main "$into/$path"
+  lay_kit "$into/$path"
+  git -C "$into/$path" add lib
+  git -C "$into/$path" commit --quiet -m "kit"
+  # git warns of a repository added inside another, which is what a pin is.
+  git -C "$into" add "$path" 2>/dev/null
+  git -C "$into" commit --quiet -m "kit mounted"
+}
+
+# The root of the laid kit at the folder given, asked by a shell of its own
+# from the caller's folder.
+root_of() {
+  # shellcheck disable=SC2016 # The inner shell expands its own argument.
+  run --separate-stderr bash -c '. "$1/lib/readers/config.sh" && get_project_root' _ "$1"
+}
+
+# One key's path, as the laid kit at the folder given reads it in a shell of
+# its own, from the caller's folder, with any variables given after the key
+# set.
+path_of() {
+  local laid="$1" key="$2"
+  shift 2
+  # shellcheck disable=SC2016 # The inner shell expands its own arguments.
+  run --separate-stderr env "$@" bash -c '. "$1/lib/readers/config.sh" && get_config_path "$2"' _ "$laid" "$key"
+}
+
+answers() {
+  [ "$status" -eq 0 ]
+  [ "$output" = "$1" ]
+  [ -z "$stderr" ]
+}
+
+refused_saying() {
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+  [ "$stderr" = "$1" ]
+}
+
+# A copy of the repository given, in a pool, made by git's own clone; each
+# test writes the record beside it. A sub-repository kit, at the path given,
+# is cloned into the copy on its own, as the kit's make clones each
+# sub-repository, so it holds a .git folder of its own. The copy holds no
+# config file, as the project's is not committed.
+copy_of() {
+  local source="$1" mounted="${2:-}"
+  copy="$top/pool/s1"
+  record="$copy.record"
+  mkdir -p "$top/pool"
+  git clone --quiet "$source" "$copy"
+  if [ -n "$mounted" ]; then
+    rmdir "$copy/$mounted"
+    git clone --quiet "$source/$mounted" "$copy/$mounted"
+  fi
 }
 
 # What every key resolves to with no file, and what each names, spelled out:
@@ -99,57 +177,83 @@ default_values() {
   [ "$output" = "$kit/elsewhere/rules" ]
 }
 
-@test "with no project variable, the working directory is the root" {
-  unset CLAUDE_PROJECT_DIR
-  cd "$project"
-  run get_config_path AIDK_PLANS
+@test "the root of a kit kept as a plain folder is the repository around it" {
+  run get_project_root
   [ "$status" -eq 0 ]
-  [ "$output" = "$project/aidk-plans" ]
+  [ "$output" = "$project" ]
 }
 
-# A copy of the project, holding a copy of the kit and no config file, with
-# the record given beside it; the reader is then run from the copy's kit, in
-# the copy, with no project variable, as a session's shell runs a kit command.
-make_copy_of_project() {
-  copy="$(cd "$BATS_TEST_TMPDIR" && pwd -P)/pool/sessions/s1"
-  mkdir -p "$copy/.git" "$copy/tools/ai-devkit/lib"
-  cp -r "$kit/lib/readers" "$copy/tools/ai-devkit/lib/readers"
-  record="$(copy_record_path "$copy")"
+@test "the root of a kit mounted as a sub-repository is the repository above it" {
+  repository_at "$top/mounted"
+  mount_kit "$top/mounted" tools/kit
+  root_of "$top/mounted/tools/kit"
+  answers "$top/mounted"
 }
 
-run_in_copy() {
-  # shellcheck disable=SC2016 # The copy's own bash expands these, not the test.
-  run --separate-stderr env -u CLAUDE_PROJECT_DIR bash -c '. "$1/tools/ai-devkit/lib/readers/config.sh" && cd "$1" && get_config_path AIDK_PLANS' _ "$copy"
+@test "a kit cloned loose, with no repository above it, is refused" {
+  git init --quiet -b main "$top/loose"
+  lay_kit "$top/loose"
+  git -C "$top/loose" add lib
+  git -C "$top/loose" commit --quiet -m "kit"
+  note="$(kit_project_no_repository_note "$top/loose")"
+  root_of "$top/loose"
+  refused_saying "$note"
+  path_of "$top/loose" AIDK_PLANS
+  refused_saying "$note"
 }
 
-@test "a kit run in a copy reads the settings of the project the copy's record names" {
+@test "neither the caller's folder nor the project variable chooses the project" {
   mkdir "$project/plans"
   printf 'AIDK_PLANS=plans\n' >"$config"
-  make_copy_of_project
+  repository_at "$top/third"
+  mkdir "$top/third/third-plans"
+  printf 'AIDK_PLANS=third-plans\n' >"$top/third/aidk-config.env"
+  cd "$top/third" || return
+  path_of "$kit" AIDK_PLANS CLAUDE_PROJECT_DIR="$top/third"
+  answers "$project/plans"
+}
+
+@test "a sub-repository kit run in a copy reads the settings of the project the copy's record names" {
+  repository_at "$top/mounted"
+  mount_kit "$top/mounted" tools/kit
+  mkdir "$top/mounted/plans"
+  printf 'AIDK_PLANS=plans\n' >"$top/mounted/aidk-config.env"
+  copy_of "$top/mounted" tools/kit
+  [ -d "$copy/tools/kit/.git" ]
+  to_copy_record_text "$top/mounted" "" "" s1 >"$record"
+  path_of "$copy/tools/kit" AIDK_PLANS
+  answers "$top/mounted/plans"
+}
+
+@test "a plain-folder kit run in a copy reads the settings of the project the copy's record names" {
+  git -C "$project" add tools/kit
+  git -C "$project" commit --quiet -m "kit"
+  mkdir "$project/plans"
+  printf 'AIDK_PLANS=plans\n' >"$config"
+  copy_of "$project"
   to_copy_record_text "$project" "" "" s1 >"$record"
-  run_in_copy
-  [ "$status" -eq 0 ]
-  [ "$output" = "$project/plans" ]
+  path_of "$copy/tools/kit" AIDK_PLANS
+  answers "$project/plans"
 }
 
 @test "a kit run in a copy whose record cannot be read is refused" {
-  make_copy_of_project
+  git -C "$project" add tools/kit
+  git -C "$project" commit --quiet -m "kit"
+  copy_of "$project"
   printf 'holder s1\n' >"$record"
-  run_in_copy
-  [ "$status" -eq 1 ]
-  [ -z "$output" ]
-  note="$(config_copy_record_unreadable_note "$record")"
-  [ "$stderr" = "$note" ]
+  note="$(kit_project_record_unreadable_note "$record")"
+  path_of "$copy/tools/kit" AIDK_PLANS
+  refused_saying "$note"
 }
 
 @test "a kit run in a copy whose record names no folder is refused" {
-  make_copy_of_project
-  to_copy_record_text "$BATS_TEST_TMPDIR/gone" "" "" s1 >"$record"
-  run_in_copy
-  [ "$status" -eq 1 ]
-  [ -z "$output" ]
-  note="$(config_copy_project_missing_note "$record" "$BATS_TEST_TMPDIR/gone")"
-  [ "$stderr" = "$note" ]
+  git -C "$project" add tools/kit
+  git -C "$project" commit --quiet -m "kit"
+  copy_of "$project"
+  to_copy_record_text "$top/gone" "" "" s1 >"$record"
+  note="$(kit_project_project_missing_note "$record" "$top/gone")"
+  path_of "$copy/tools/kit" AIDK_PLANS
+  refused_saying "$note"
 }
 
 @test "comments and blank lines are skipped, and still counted" {

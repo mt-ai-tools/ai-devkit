@@ -29,6 +29,9 @@ holds.
 
 ## Mounting
 
+The project is a git repository. The kit lies inside it, as a
+sub-repository or as a plain folder, and serves only that project.
+
 A project mounts the kit whole:
 
 - Each part's agent and command files are linked from the kit to where

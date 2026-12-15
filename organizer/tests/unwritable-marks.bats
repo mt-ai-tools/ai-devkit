@@ -127,7 +127,7 @@ list_marks() {
 }
 
 @test "the session-end hook says the refusal and lets the session end" {
-  run --separate-stderr bash -c "printf '%s' '{\"session_id\":\"session-1\"}' | '$BATS_TEST_DIRNAME/../hooks/end-hook.sh'"
+  run --separate-stderr bash -c "printf '%s' '{\"session_id\":\"session-1\"}' | '$kit/organizer/hooks/end-hook.sh'"
   [ "$status" -eq 0 ]
   expected="$(refuse_marks_unwritable_note "$marks")"
   expected+=$'\n'"$(end_not_freed_note session-1)"

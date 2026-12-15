@@ -9,7 +9,7 @@ load project
 
 setup() {
   setup_project
-  hook="$BATS_TEST_DIRNAME/../hooks/end-hook.sh"
+  hook="$kit/organizer/hooks/end-hook.sh"
   place aidk-plans
   brief p2-required file-trash "Trash." "[]" "[aidk-plans]" "[]"
   brief p2-required frozen-account "Frozen." "[]" "[aidk-plans]" "[]"

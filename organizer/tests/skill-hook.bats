@@ -10,7 +10,7 @@ load project
 
 setup() {
   setup_project
-  hook="$BATS_TEST_DIRNAME/../hooks/skill-hook.sh"
+  hook="$kit/organizer/hooks/skill-hook.sh"
   place aidk-plans
   answer="$BATS_TEST_TMPDIR/answer.json"
 }
@@ -25,16 +25,6 @@ skill_event() {
 run_hook() {
   skill_event "$2" >"$BATS_TEST_TMPDIR/event.json"
   PATH="$fakebin:$PATH" "$1" <"$BATS_TEST_TMPDIR/event.json" >"$answer"
-}
-
-# A private copy of the kit, so a test can break or rename a part of it
-# without touching the real one.
-copy_kit() {
-  kit="$BATS_TEST_TMPDIR/kit"
-  mkdir -p "$kit"
-  cp -r "$BATS_TEST_DIRNAME/.." "$kit/organizer"
-  cp -r "$BATS_TEST_DIRNAME/../../lib" "$kit/lib"
-  copied_hook="$kit/organizer/hooks/skill-hook.sh"
 }
 
 @test "another skill gets no answer" {
@@ -75,21 +65,19 @@ copy_kit() {
 }
 
 @test "the skill's name is read from the skill's own file" {
-  copy_kit
   sed -i 's/^name: devkit-whats-next$/name: renamed-skill/' "$kit/organizer/skills/whats-next/SKILL.md"
   brief p2-required file-trash "Deleted files wait before they go." "[]" "[aidk-plans]" "[]"
-  run_hook "$copied_hook" devkit-whats-next
+  run_hook "$hook" devkit-whats-next
   [ ! -s "$answer" ]
-  run_hook "$copied_hook" renamed-skill
+  run_hook "$hook" renamed-skill
   shown="$(jq -r '.hookSpecificOutput.additionalContext' "$answer")"
   expected="$(skill_list_shown_note 2)"
   [ "$shown" = "$expected" ]
 }
 
 @test "a missing organizer is said so to the user" {
-  copy_kit
   rm "$kit/organizer/bin/organizer.sh"
-  run_hook "$copied_hook" devkit-whats-next
+  run_hook "$hook" devkit-whats-next
   shown="$(jq -r '.systemMessage' "$answer")"
   expected="$(skill_organizer_unrunnable_note "$kit/organizer/bin/organizer.sh")"
   [ "$shown" = "$expected" ]
@@ -99,18 +87,16 @@ copy_kit() {
 }
 
 @test "an organizer that cannot be executed is said so to the user" {
-  copy_kit
   chmod -x "$kit/organizer/bin/organizer.sh"
-  run_hook "$copied_hook" devkit-whats-next
+  run_hook "$hook" devkit-whats-next
   shown="$(jq -r '.systemMessage' "$answer")"
   expected="$(skill_organizer_unrunnable_note "$kit/organizer/bin/organizer.sh")"
   [ "$shown" = "$expected" ]
 }
 
 @test "a skill file with no name fails loudly rather than staying silent" {
-  copy_kit
   sed -i '/^name: /d' "$kit/organizer/skills/whats-next/SKILL.md"
-  run --separate-stderr bash -c "$(declare -f skill_event); skill_event devkit-whats-next | '$copied_hook'"
+  run --separate-stderr bash -c "$(declare -f skill_event); skill_event devkit-whats-next | '$hook'"
   [ "$status" -ne 0 ]
   [ -z "$output" ]
   expected="$(skill_name_unreadable_note "$kit/organizer/skills/whats-next/SKILL.md")"

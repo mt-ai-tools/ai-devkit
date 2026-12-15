@@ -1,15 +1,13 @@
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the record beside a copy: a record read back with each
-# of its lines, every record outside the grammar refused whole, and the copy
-# found around a folder only at the top of its repository.
+# of its lines, and every record outside the grammar refused whole.
 
 setup() {
   # shellcheck source=../readers/copy-record.sh
   . "$BATS_TEST_DIRNAME/../readers/copy-record.sh"
-  top="$(cd "$BATS_TEST_TMPDIR" && pwd -P)"
-  copy="$top/copies/c1"
-  mkdir -p "$copy/.git"
+  copy="$(cd "$BATS_TEST_TMPDIR" && pwd -P)/copies/c1"
+  mkdir -p "$copy"
 }
 
 @test "a record reads back with each of its lines" {
@@ -88,35 +86,4 @@ setup() {
   mkdir "$record"
   run read_copy_record "$copy"
   [ "$status" -eq 1 ]
-}
-
-@test "the copy around a folder is the repository top with a record beside it" {
-  mkdir -p "$copy/tools/kit/lib"
-  touch "$copy.record"
-  run find_copy_around "$copy/tools/kit/lib"
-  [ "$status" -eq 0 ]
-  [ "$output" = "$copy" ]
-  rm "$copy.record"
-  run find_copy_around "$copy/tools/kit/lib"
-  [ "$status" -eq 0 ]
-  [ -z "$output" ]
-}
-
-# A kit mounted as a sub-repository has a .git file at its top, and is walked
-# past; the walk stops at the first .git folder, so a record beside a
-# repository further up is never reached.
-@test "a sub-repository's top is walked past, a repository further up is not reached" {
-  mkdir -p "$copy/tools/kit/lib"
-  printf 'gitdir: ../../.git/modules/kit\n' >"$copy/tools/kit/.git"
-  touch "$copy.record"
-  run find_copy_around "$copy/tools/kit/lib"
-  [ "$output" = "$copy" ]
-  mkdir -p "$copy/inner/.git"
-  touch "$copy/inner.record" "$top/copies.record"
-  mkdir "$top/copies/.git"
-  rm "$copy.record"
-  run find_copy_around "$copy/inner"
-  [ "$output" = "$copy/inner" ]
-  run find_copy_around "$copy/tools/kit/lib"
-  [ -z "$output" ]
 }

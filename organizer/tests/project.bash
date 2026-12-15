@@ -3,19 +3,28 @@
 # drafts and marks. Loaded by the suites, never run alone.
 
 # Every suite runs against a project of its own, never the one the suite is
-# run from, and from a folder that is not the project root, so a path read
-# from the working directory instead of the root shows up as a failure.
+# run from: a copy of the kit, its organizer and its shared library, is laid
+# as a plain folder into a throwaway git project, and the suites run the laid
+# copy, which serves only the project it lies in. They run from a folder that
+# is not the project root, so a path read from the working directory instead
+# of the root shows up as a failure.
 setup_project() {
-  script="$BATS_TEST_DIRNAME/../bin/organizer.sh"
-  lib="$BATS_TEST_DIRNAME/../lib"
+  local top
+  top="$(cd "$BATS_TEST_TMPDIR" && pwd -P)"
+  project="$top/project"
+  kit="$project/tools/kit"
+  git init --quiet "$project"
+  mkdir -p "$kit"
+  cp -R "$BATS_TEST_DIRNAME/.." "$kit/organizer"
+  cp -R "$BATS_TEST_DIRNAME/../../lib" "$kit/lib"
+  script="$kit/organizer/bin/organizer.sh"
+  lib="$kit/organizer/lib"
   # shellcheck source=../lib/words.sh
   . "$lib/words.sh"
-  project="$BATS_TEST_TMPDIR/project"
   plans="$project/aidk-plans"
   marks="$project/aidk-organizer/taken"
-  mkdir -p "$plans"/{p1-critical,p2-required,p3-conditional,p4-optional,p5-delayed} "$BATS_TEST_TMPDIR/elsewhere"
-  export CLAUDE_PROJECT_DIR="$project"
-  cd "$BATS_TEST_TMPDIR/elsewhere" || return
+  mkdir -p "$plans"/{p1-critical,p2-required,p3-conditional,p4-optional,p5-delayed} "$top/elsewhere"
+  cd "$top/elsewhere" || return
   # The organizer asks the clock through `date` alone, so a `date` of the
   # suite's own, first on the path of the organizer only, pins every age and
   # every since. Not on the suite's own path: bats times its tests with `date`.

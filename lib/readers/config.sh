@@ -9,7 +9,7 @@
 # with a message rather than guessed at, since a guess is how a typo or a
 # planted line slips through.
 
-. "$(dirname "${BASH_SOURCE[0]}")/copy-record.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/kit-project.sh"
 
 # The file a project keeps at its root. Absent, every key is its default.
 CONFIG_FILE_NAME="aidk-config.env"
@@ -96,14 +96,6 @@ config_path_missing_note() {
 
 config_unreadable_note() {
   printf '%s cannot be read as a file.\n' "$1"
-}
-
-config_copy_record_unreadable_note() {
-  printf '%s lies beside the copy the kit runs in, and cannot be read as a copy'\''s record.\n' "$1"
-}
-
-config_copy_project_missing_note() {
-  printf '%s names %s as the project the copy was made from, and no folder stands there.\n' "$1" "$2"
 }
 
 config_unasked_key_note() {
@@ -289,32 +281,10 @@ resolve_config_value() {
 
 # --- Reads: they look at the world and change nothing.
 
-# The kit's own root, absolute, found from where this file sits, because every
-# line naming it is read by someone not standing where this ran.
-get_kit_dir() {
-  (cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-}
-
-# The project the kit is run for. Where the kit lies in a copy of the project,
-# it is the project the copy's record names, as a copy holds no config file of
-# its own; a record that cannot be read, or names no folder, is refused rather
-# than read as no copy, which would hand out the defaults unseen. Elsewhere it
-# is the project Claude Code names, and on a machine with no such variable set
-# the working directory stands in.
+# The project the kit serves, whose root holds the config file: the kit's
+# finder's answer, refused with its reason where it has none.
 get_project_root() {
-  local kit copy record text project
-  kit="$(get_kit_dir)"
-  kit="$(cd "$kit" && pwd -P)" || return 1
-  copy="$(find_copy_around "$kit")"
-  if [ -z "$copy" ]; then
-    printf '%s\n' "${CLAUDE_PROJECT_DIR:-$PWD}"
-    return 0
-  fi
-  record="$(copy_record_path "$copy")"
-  text="$(read_copy_record "$copy")" || { config_copy_record_unreadable_note "$record" >&2; return 1; }
-  project="$(copy_record_project "$text")"
-  [ -d "$project" ] || { config_copy_project_missing_note "$record" "$project" >&2; return 1; }
-  printf '%s\n' "$project"
+  find_kit_project
 }
 
 # The settings in the file at the given path, parsed; nothing where there is no
@@ -340,9 +310,8 @@ find_config_settings() {
 # that does not exist is always a default. The rows are handed back only once
 # every key has passed, so a refusal never leaves a caller holding half a list.
 list_config_values() {
-  local root kit settings row key kind found number value rows=""
+  local root settings row key kind found number value rows=""
   root="$(get_project_root)" || return 1
-  kit="$(get_kit_dir)"
   settings="$(find_config_settings "$root/$CONFIG_FILE_NAME")" || return 1
   for row in "${CONFIG_SETTINGS[@]}"; do
     key="${row%% *}"
@@ -356,7 +325,7 @@ list_config_values() {
       value="$(config_default_of "$key")"
     fi
     if [ "$kind" != "$CONFIG_KIND_WORD" ]; then
-      value="$(resolve_config_value "$value" "$kit" "$root")"
+      value="$(resolve_config_value "$value" "$KIT_PROJECT_KIT_DIR" "$root")"
       if [ -n "$number" ] && [ ! -e "$value" ]; then
         config_path_missing_note "$number" "$key" "$value" >&2
         return 1

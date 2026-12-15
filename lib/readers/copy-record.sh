@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The record beside a copy of the project, in one place: where it lies, the
 # lines it holds, and the reading of them. Whoever makes a copy writes by
-# these; the config reader reads by them to find the project a copy was made
+# these; the kit's finder reads by them to find the project a copy was made
 # from. Sourced, never executed.
 #
 # The record is read line by line as "<key> <value>" and never sourced or run,
@@ -130,26 +130,4 @@ read_copy_record() {
   text="$(<"$record")" || return 1
   is_copy_record_text "$text" || return 1
   printf '%s\n' "$text"
-}
-
-# The copy that the folder lies in, or nothing where it lies in none. Takes an
-# absolute path with no link in it.
-#
-# The walk stops at the first folder up with a .git folder of its own: the top
-# of the repository around, as a clone makes it. A sub-repository's top holds
-# a .git file instead, so a kit mounted as one is walked past. The top is a
-# copy where a record lies beside it, readable or not: a record that cannot be
-# read is the reader's to refuse, never a sign of no copy.
-find_copy_around() {
-  local dir="$1" record
-  while [ -n "$dir" ]; do
-    if [ -d "$dir/.git" ]; then
-      record="$(copy_record_path "$dir")"
-      if [ -e "$record" ] || [ -L "$record" ]; then
-        printf '%s\n' "$dir"
-      fi
-      return 0
-    fi
-    dir="${dir%/*}"
-  done
 }
