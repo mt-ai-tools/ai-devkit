@@ -107,6 +107,51 @@ default_values() {
   [ "$output" = "$project/aidk-plans" ]
 }
 
+# A copy of the project, holding a copy of the kit and no config file, with
+# the record given beside it; the reader is then run from the copy's kit, in
+# the copy, with no project variable, as a session's shell runs a kit command.
+make_copy_of_project() {
+  copy="$(cd "$BATS_TEST_TMPDIR" && pwd -P)/pool/sessions/s1"
+  mkdir -p "$copy/.git" "$copy/tools/ai-devkit/lib"
+  cp -r "$kit/lib/readers" "$copy/tools/ai-devkit/lib/readers"
+  record="$(copy_record_path "$copy")"
+}
+
+run_in_copy() {
+  # shellcheck disable=SC2016 # The copy's own bash expands these, not the test.
+  run --separate-stderr env -u CLAUDE_PROJECT_DIR bash -c '. "$1/tools/ai-devkit/lib/readers/config.sh" && cd "$1" && get_config_path AIDK_PLANS' _ "$copy"
+}
+
+@test "a kit run in a copy reads the settings of the project the copy's record names" {
+  mkdir "$project/plans"
+  printf 'AIDK_PLANS=plans\n' >"$config"
+  make_copy_of_project
+  to_copy_record_text "$project" "" "" s1 >"$record"
+  run_in_copy
+  [ "$status" -eq 0 ]
+  [ "$output" = "$project/plans" ]
+}
+
+@test "a kit run in a copy whose record cannot be read is refused" {
+  make_copy_of_project
+  printf 'holder s1\n' >"$record"
+  run_in_copy
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  note="$(config_copy_record_unreadable_note "$record")"
+  [ "$stderr" = "$note" ]
+}
+
+@test "a kit run in a copy whose record names no folder is refused" {
+  make_copy_of_project
+  to_copy_record_text "$BATS_TEST_TMPDIR/gone" "" "" s1 >"$record"
+  run_in_copy
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  note="$(config_copy_project_missing_note "$record" "$BATS_TEST_TMPDIR/gone")"
+  [ "$stderr" = "$note" ]
+}
+
 @test "comments and blank lines are skipped, and still counted" {
   mkdir "$project/plans"
   printf '# where the plans are\n\nAIDK_PLANS=plans\n# what follows is wrong\nAIDK_TYPO=x\n' >"$config"
