@@ -22,6 +22,7 @@ here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../lib/project.sh"
 . "$here/../lib/repository.sh"
 . "$here/../lib/committed-modules.sh"
+. "$here/../lib/relative-urls.sh"
 . "$here/../lib/origin.sh"
 . "$here/../lib/push.sh"
 

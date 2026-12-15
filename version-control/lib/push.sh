@@ -2,8 +2,8 @@
 # The push of a repository's default branch to its origin, and nothing else:
 # the project itself, or a sub-repository its committed .gitmodules names.
 #
-# Expects the words, git variables, repository, committed modules and origin
-# libraries sourced.
+# Expects the words, git variables, repository, committed modules, relative
+# urls and origin libraries sourced.
 #
 # A project may let sessions run its push without asking. Every check below
 # then stands between that leave and a push somewhere other than the
@@ -33,7 +33,7 @@ refuse_push() {
 # Runs in a subshell of its own, so its refusals end only the push, and the
 # git variables it clears stay set in the caller's shell.
 push_default_branch() (
-  local project="$1" path="$2" commit="${3-}" repo expected head branch pushed
+  local project="$1" path="$2" commit="${3-}" repo recorded base expected head branch pushed
   local -a sent=()
   clear_inherited_git_variables || refuse_push push_git_variables_unreadable_note
   # Never read as an option: an argument shaped like one is what a wildcard
@@ -46,7 +46,16 @@ push_default_branch() (
     # the one url its config names.
     expected="$(get_origin_url "$repo")" || refuse_push push_origin_not_one_url_note
   else
-    expected="$(get_committed_module_url "$project" "$path")" || refuse_push push_path_not_sub_repository_note
+    recorded="$(get_committed_module_url "$project" "$path")" || refuse_push push_path_not_sub_repository_note
+    expected="$recorded"
+    if is_relative_module_url "$recorded"; then
+      # Against the project's one origin url, where its own push goes. git
+      # itself resolves against the checked-out branch's remote, origin unless
+      # set, and against its own folder where that remote names no url; a
+      # project whose origin is not one url is refused here instead.
+      base="$(get_origin_url "$project")" || refuse_push push_relative_url_unresolved_note
+      expected="$(resolve_module_url "$base" "$recorded")" || refuse_push push_relative_url_unresolved_note
+    fi
     repo="$project/$path"
   fi
   # A folder that is no repository of its own leaves git reading the one

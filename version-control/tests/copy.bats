@@ -420,6 +420,16 @@ nowhere_in() {
   done
 }
 
+@test "a push from a copy fails, though a repository stands in its folder under the name of a plain word" {
+  make_copy
+  made
+  git init --quiet --bare "$copy/copies never push"
+  run git -C "$copy" push --quiet origin HEAD:refs/heads/elsewhere
+  [ "$status" -ne 0 ]
+  refs="$(git -C "$copy/copies never push" for-each-ref)"
+  [ -z "$refs" ]
+}
+
 @test "a refresh refuses pushes again in a copy that was opened" {
   make_copy
   made

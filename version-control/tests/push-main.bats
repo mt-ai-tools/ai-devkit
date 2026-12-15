@@ -158,6 +158,36 @@ sub_repository_pushed() {
 }
 each_mounting "a sub-repository the committed .gitmodules names has its default branch pushed, the line naming its folder" sub_repository_pushed
 
+# The committed .gitmodules records the sub-repository's url as the one given,
+# relative to the project's origin, which lies beside the others.
+record_relative_url() {
+  git -C "$project" config -f .gitmodules submodule.mods/one.url "$1"
+  git -C "$project" commit --quiet -am "mods/one by a relative url"
+}
+
+relative_url_pushed() {
+  record_relative_url ../one-remote.git
+  push_main mods/one
+  [ "$status" -eq 0 ]
+  pushed "$module" "$module_remote" trunk
+}
+each_mounting "a sub-repository the committed .gitmodules records by a relative url has its default branch pushed" relative_url_pushed
+
+relative_url_elsewhere() {
+  record_relative_url ../elsewhere-remote.git
+  push_main mods/one
+  refused_saying push_push_url_not_origin_note
+}
+each_mounting "a relative url that resolves to a url other than the sub-repository's origin is refused" relative_url_elsewhere
+
+relative_url_project_origin_not_one() {
+  record_relative_url ../one-remote.git
+  git -C "$project" config --add remote.origin.url ""
+  push_main mods/one
+  refused_saying push_relative_url_unresolved_note
+}
+each_mounting "a relative url is refused where the project's origin is not exactly one url" relative_url_project_origin_not_one
+
 project_pushed() {
   push_main .
   [ "$status" -eq 0 ]
@@ -430,6 +460,7 @@ library_push() {
   . "$part/lib/git-variables.sh"
   . "$part/lib/repository.sh"
   . "$part/lib/committed-modules.sh"
+  . "$part/lib/relative-urls.sh"
   . "$part/lib/origin.sh"
   . "$part/lib/push.sh"
   run --separate-stderr push_default_branch "$project" . "$@"

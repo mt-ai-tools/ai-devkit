@@ -40,6 +40,10 @@ push_path_not_sub_repository_note() {
   printf 'the path is not a sub-repository the project'\''s committed .gitmodules names\n'
 }
 
+push_relative_url_unresolved_note() {
+  printf 'the relative url the committed .gitmodules records for the path cannot be resolved against the project'\''s one origin url\n'
+}
+
 push_not_own_repository_note() {
   printf 'no repository of its own stands at the path\n'
 }

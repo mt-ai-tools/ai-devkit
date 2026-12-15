@@ -6,7 +6,12 @@
 # A push url nothing can reach, so a push from a copy fails unless its caller
 # opened the copy. The push of the default branch refuses it too, as it is not
 # the origin's one url.
-COPY_PUSH_REFUSED_URL="copies never push"
+#
+# git stops at an rsync: url before any other reading of it: "git-over-rsync is
+# no longer supported". Any other form can be reached. A plain word is a path
+# from the folder git runs in, and a <transport>:: or unknown scheme runs the
+# git-remote-<transport> program the PATH finds.
+COPY_PUSH_REFUSED_URL="rsync:copies-never-push"
 
 refuse_repository_pushes() {
   git -C "$1" config remote.origin.pushurl "$COPY_PUSH_REFUSED_URL"
