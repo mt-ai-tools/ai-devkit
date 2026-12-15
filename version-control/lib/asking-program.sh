@@ -68,10 +68,25 @@ find_asking_program() {
   done
 }
 
+# The start time of the process with the id given. Status 1, printing
+# nothing, where no such process lives or its line cannot be read.
+read_process_start() {
+  local state
+  state="$(read_process_state "$1")" || return 1
+  to_process_field "$state" "$ASKING_PROGRAM_START_FIELD"
+}
+
 # Whether a process with the id given lives, started at the start time given.
 is_program_running() {
-  local state start
-  state="$(read_process_state "$1")" || return 1
-  start="$(to_process_field "$state" "$ASKING_PROGRAM_START_FIELD")"
+  local start
+  start="$(read_process_start "$1")" || return 1
   [ "$start" = "$2" ]
+}
+
+# Whether the process table can be read and shows no process with the id and
+# start time given. Where it cannot be read, nothing counts as gone, so
+# nothing is taken from a process that may still run.
+is_program_gone() {
+  [ -d "$ASKING_PROGRAM_PROCESSES" ] || return 1
+  ! is_program_running "$1" "$2"
 }

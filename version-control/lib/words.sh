@@ -203,6 +203,39 @@ copy_pin_not_on_origin_note() {
   printf '%s: its pinned commit is on no branch its origin holds\n' "$1"
 }
 
+# --- A new copy's make, with its after-copy command and its record.
+
+copy_after_copy_step_log() {
+  printf '%s: run the after-copy command\n' "$1"
+}
+
+copy_after_copy_not_absolute_note() {
+  printf 'the after-copy command is not an absolute path\n'
+}
+
+# Takes the log's ending and the record's ending. The name is not said back:
+# a name refused may hold a line break.
+copy_name_bad_note() {
+  printf 'a copy is named for its holder: letters, digits and . _ @ : - only, starting with a letter or digit, and never ending in %s or %s\n' "$1" "$2"
+}
+
+# Takes the copy's folder.
+copy_folder_stands_note() {
+  printf '%s stands already\n' "$1"
+}
+
+copy_log_unmade_note() {
+  printf 'the log beside %s cannot be written\n' "$1"
+}
+
+copy_changes_unreadable_note() {
+  printf 'what the make left changed cannot be read\n'
+}
+
+copy_record_unwritten_note() {
+  printf 'the record beside the copy cannot be written\n'
+}
+
 # --- A copy's unsaved work, as a removal or a refresh would lose it. Each
 # kind names what holds it: files by their paths from the copy's root,
 # commits and stashes by their repositories.
@@ -271,4 +304,59 @@ remove_not_set_aside_note() {
 # Takes the copy and the folder its leftovers lie in.
 remove_cut_short_note() {
   printf '%s was set aside, but its deletion was cut short: what is left lies in %s\n' "$1" "$2"
+}
+
+# --- The clean copies' command.
+
+# The name its refusals and failures carry.
+# shellcheck disable=SC2034 # Read by the command that hands out clean copies.
+CLEAN_COPY_NAME=clean-copy
+
+clean_copy_usage_note() {
+  printf 'takes one of: take <holder>, free <copy> <holder>, list\n'
+}
+
+# Takes the pool.
+clean_copy_pool_unmade_note() {
+  printf 'no folder for clean copies can be made in %s\n' "$1"
+}
+
+# Takes the holder and the folder of clean copies.
+clean_copy_take_running_note() {
+  printf 'a take for %s runs already, or its hold cannot be made in %s\n' "$1" "$2"
+}
+
+# Takes the copy.
+clean_copy_stands_note() {
+  printf '%s stands already; free it before a take\n' "$1"
+}
+
+# Said for every refusal of a copy alike. The copy given is not said back: it
+# may hold a line break.
+clean_copy_not_a_copy_note() {
+  printf 'the copy given is not one of this project'\''s clean copies\n'
+}
+
+# Takes the copy, its holder and who asked.
+clean_copy_held_by_other_note() {
+  printf '%s is held by %s, not by %s\n' "$1" "$2" "$3"
+}
+
+# --- The list's lines, one for each clean copy. Each takes the copy, and the
+# holder where the record names one.
+
+clean_copy_running_line_output() {
+  printf '%s: held by %s, whose program runs\n' "$1" "$2"
+}
+
+clean_copy_ended_line_output() {
+  printf '%s: held by %s, whose program has ended, so the next take removes it\n' "$1" "$2"
+}
+
+clean_copy_unnamed_line_output() {
+  printf '%s: held by %s, who named no program, so only a free removes it\n' "$1" "$2"
+}
+
+clean_copy_unrecorded_line_output() {
+  printf '%s: its record is missing or cannot be read: a take may be making it\n' "$1"
 }

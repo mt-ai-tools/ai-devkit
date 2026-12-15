@@ -11,7 +11,13 @@ refuse_command() {
   local name="$1" reason
   shift
   reason="$("$@")"
-  version_control_refused_note "$name" "$reason" >&2
+  refuse_command_saying "$name" "$reason"
+}
+
+# Takes the command's name and words already said, as a removal prints them
+# on stdout for its caller.
+refuse_command_saying() {
+  version_control_refused_note "$1" "$2" >&2
   exit 1
 }
 
