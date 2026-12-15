@@ -1,7 +1,7 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
 # The git variables a caller's shell may hand down. git reads GIT_DIR and its
 # like before any `git -C`, so one inherited would point every command at a
-# repository the caller chose.
+# repository the caller chose. Sourced, never executed.
 
 # Unsets every variable git itself lists as local to a repository, in the
 # shell that calls it. Status 1 where git's list cannot be read, with nothing

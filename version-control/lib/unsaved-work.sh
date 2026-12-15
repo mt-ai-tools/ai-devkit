@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 # The unsaved work a copy holds, read one way for every kind of copy: what a
 # refresh would lose, and what a removal would lose, which is wider. What the
-# make itself left changed is nobody's work. Expects the words, git
-# variables, copy changes, copy commits, copy processes and copy
-# sub-repositories libraries sourced.
+# make itself left changed is nobody's work. Expects the words, copy changes,
+# copy commits, copy processes and copy sub-repositories libraries sourced,
+# and the kit's git variables reader.
 #
 # Each reading takes the copy, the standing of its sub-repositories, and what
 # the make left changed as read_copy_changes prints it. The copy is an

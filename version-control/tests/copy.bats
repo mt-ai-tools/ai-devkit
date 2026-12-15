@@ -22,7 +22,7 @@ setup() {
   mkdir -p "$HOME" "$top/copies"
   part="$BATS_TEST_DIRNAME/.."
   . "$part/lib/words.sh"
-  . "$part/lib/git-variables.sh"
+  . "$part/../lib/readers/git-variables.sh"
   . "$part/lib/origin.sh"
   . "$part/lib/repository.sh"
   . "$part/lib/committed-modules.sh"

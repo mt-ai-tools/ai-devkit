@@ -7,7 +7,8 @@ bats_require_minimum_version 1.5.0
 #
 # Each test builds a throwaway project: a committed .gitmodules naming one
 # sub-repository, its repository, a bare origin for each that already holds
-# their first commit, and the kit's version control copied into the project.
+# their first commit, and the kit's version control and shared library copied
+# into the project.
 # Each case runs twice, once with the kit mounted as a sub-repository of the
 # project and once kept as a plain folder in it. The command runs from a
 # folder outside the project, so a project read from the caller's folder
@@ -40,10 +41,12 @@ setup() {
   cd "$BATS_TEST_TMPDIR/elsewhere" || return
 }
 
-# The kit's version control, copied into the folder given.
+# The kit's version control, copied into the folder given, with the kit's
+# shared library beside it.
 lay_kit() {
   mkdir -p "$1/version-control"
   cp -R "$part/bin" "$part/lib" "$1/version-control/"
+  cp -R "$part/../lib" "$1/"
 }
 
 # A repository at the folder, on the branch given, with one commit and the
@@ -74,7 +77,7 @@ build_project() {
   if [ "$1" = sub-repository ]; then
     git init --quiet -b main "$kit"
     lay_kit "$kit"
-    git -C "$kit" add version-control
+    git -C "$kit" add version-control lib
     git -C "$kit" commit --quiet -m "kit"
     printf '[submodule "tools/kit"]\n\tpath = tools/kit\n\turl = %s\n' "$kit_remote" >>"$project/.gitmodules"
   else
@@ -195,17 +198,6 @@ project_pushed() {
   unchanged "$module_remote"
 }
 each_mounting "the project has its default branch pushed to its origin" project_pushed
-
-project_found_from_kit() {
-  repository_ahead_of_origin "$BATS_TEST_TMPDIR/other" main "$elsewhere_remote"
-  git -C "$elsewhere_remote" for-each-ref >"$elsewhere_remote.refs"
-  cd "$BATS_TEST_TMPDIR/other" || return
-  push_main .
-  [ "$status" -eq 0 ]
-  pushed "$project" "$project_remote" main
-  unchanged "$elsewhere_remote"
-}
-each_mounting "run from inside another repository, the project around the kit is pushed and the other is not" project_found_from_kit
 
 inherited_git_dir_cleared() {
   repository_ahead_of_origin "$BATS_TEST_TMPDIR/other" trunk "$elsewhere_remote"
@@ -442,15 +434,9 @@ refused_unfound() {
 @test "a kit cloned loose, with no project around it, is refused" {
   git init --quiet -b main "$BATS_TEST_TMPDIR/loose"
   lay_kit "$BATS_TEST_TMPDIR/loose"
-  git -C "$BATS_TEST_TMPDIR/loose" add version-control
+  git -C "$BATS_TEST_TMPDIR/loose" add version-control lib
   git -C "$BATS_TEST_TMPDIR/loose" commit --quiet -m "kit"
   run --separate-stderr "$BATS_TEST_TMPDIR/loose/version-control/bin/push-main.sh" .
-  refused_unfound
-}
-
-@test "a kit in no repository at all is refused" {
-  lay_kit "$BATS_TEST_TMPDIR/bare-kit"
-  run --separate-stderr "$BATS_TEST_TMPDIR/bare-kit/version-control/bin/push-main.sh" .
   refused_unfound
 }
 
@@ -458,7 +444,7 @@ refused_unfound() {
 
 library_push() {
   . "$part/lib/stopping.sh"
-  . "$part/lib/git-variables.sh"
+  . "$part/../lib/readers/git-variables.sh"
   . "$part/lib/repository.sh"
   . "$part/lib/committed-modules.sh"
   . "$part/lib/relative-urls.sh"

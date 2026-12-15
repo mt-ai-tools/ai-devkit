@@ -15,7 +15,9 @@ gone whatever it holds, and a copy it cannot read holds work.
 
 Its library is its published side: other parts of the kit and the
 project may source any file in it. Each function there takes what it
-needs as arguments.
+needs as arguments. The finding of the repository the kit lies in, and
+the clearing of the git variables a caller hands down, are the kit's
+shared library's, not this part's.
 
 Needs nothing but `bash` and `git`, and, to see whether a process works
 inside a copy, Linux's process table and GNU `find`.

@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 # The files a copy holds that its repositories have not committed, in the
 # project and in every sub-repository a make brought up. A file git ignores
-# is no change. Expects the git variables and repository libraries sourced,
-# and the copy sub-repositories library, for the words a standing takes.
+# is no change. Expects the kit's git variables reader and the repository
+# library sourced, and the copy sub-repositories library, for the words a
+# standing takes.
 
 # Whether the folder holds anything, a hidden file included.
 holds_anything() (

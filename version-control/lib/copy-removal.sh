@@ -1,7 +1,7 @@
 # shellcheck shell=bash
-# The removal of a copy, with its record and its log. Expects the words, git
-# variables, repository, hold text, copy steps, copy sub-repositories and
-# unsaved work libraries sourced, and the kit's copy record reader.
+# The removal of a copy, with its record and its log. Expects the words,
+# repository, hold text, copy steps, copy sub-repositories and unsaved work
+# libraries sourced, and the kit's copy record and git variables readers.
 
 # How a removal treats unsaved work: it keeps a copy that holds any, or it
 # removes the copy whatever it holds.

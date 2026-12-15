@@ -19,8 +19,8 @@ shopt -s inherit_errexit
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../lib/words.sh"
 . "$here/../lib/stopping.sh"
-. "$here/../lib/git-variables.sh"
-. "$here/../lib/project.sh"
+. "$here/../../lib/readers/git-variables.sh"
+. "$here/../../lib/readers/kit-project.sh"
 . "$here/../lib/repository.sh"
 . "$here/../lib/committed-modules.sh"
 . "$here/../lib/relative-urls.sh"
@@ -28,5 +28,5 @@ here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../lib/push.sh"
 
 [ "$#" -eq 1 ] || refuse_push push_usage_note
-project="$(find_kit_project)" || refuse_push push_project_not_found_note
+project="$(find_kit_repository)" || refuse_push push_project_not_found_note
 push_default_branch "$project" "$1"

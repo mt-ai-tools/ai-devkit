@@ -2,8 +2,8 @@
 # The push of a repository's default branch to its origin, and nothing else:
 # the project itself, or a sub-repository its committed .gitmodules names.
 #
-# Expects the words, stopping, git variables, repository, committed modules,
-# relative urls and origin libraries sourced.
+# Expects the words, stopping, repository, committed modules, relative urls
+# and origin libraries sourced, and the kit's git variables reader.
 #
 # A project may let sessions run its push without asking. Every check below
 # then stands between that leave and a push somewhere other than the

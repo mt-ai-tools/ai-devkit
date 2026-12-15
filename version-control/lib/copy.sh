@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 # A copy of the project: a clone of its own, in a folder of its own, holding
-# what the origins hold. Expects the words, git variables, origin, repository,
-# committed modules, copy steps, copy pushes, copy fetches, copy left out,
-# copy repository and copy sub-repositories libraries sourced.
+# what the origins hold. Expects the words, origin, repository, committed
+# modules, copy steps, copy pushes, copy fetches, copy left out, copy
+# repository and copy sub-repositories libraries sourced, and the kit's git
+# variables reader.
 #
 # A copy is cloned from the repositories on the disk, so a first make
 # downloads only what the disk lacks; then every repository is pointed at its

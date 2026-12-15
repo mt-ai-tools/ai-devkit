@@ -27,7 +27,7 @@ setup() {
   part="$BATS_TEST_DIRNAME/.."
   . "$part/../lib/readers/copy-record.sh"
   . "$part/lib/words.sh"
-  . "$part/lib/git-variables.sh"
+  . "$part/../lib/readers/git-variables.sh"
   . "$part/lib/hold-text.sh"
   . "$part/lib/origin.sh"
   . "$part/lib/repository.sh"
