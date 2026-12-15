@@ -197,3 +197,73 @@ copy_no_default_branch_note() {
 copy_pin_not_on_origin_note() {
   printf '%s: its pinned commit is on no branch its origin holds\n' "$1"
 }
+
+# --- A copy's unsaved work, as a removal or a refresh would lose it. Each
+# kind names what holds it: files by their paths from the copy's root,
+# commits and stashes by their repositories.
+
+# Takes the paths, joined.
+unsaved_not_committed_note() {
+  printf 'not committed: %s\n' "$1"
+}
+
+# Takes the repositories, joined.
+unsaved_not_pushed_note() {
+  printf 'not pushed: commits in %s\n' "$1"
+}
+
+unsaved_other_branches_note() {
+  printf 'on other branches: commits not pushed in %s\n' "$1"
+}
+
+unsaved_stashed_note() {
+  printf 'stashed: changes in %s\n' "$1"
+}
+
+unsaved_process_inside_note() {
+  printf 'a process works inside it\n'
+}
+
+unsaved_unreadable_note() {
+  printf 'what it holds cannot be read\n'
+}
+
+unsaved_processes_unreadable_note() {
+  printf 'whether a process works inside it cannot be read\n'
+}
+
+# What joins two names in a list, and two kinds of work.
+unsaved_name_joiner_note() {
+  printf ', '
+}
+
+unsaved_kind_joiner_note() {
+  printf '; '
+}
+
+# --- A copy's removal.
+
+# Takes the path given. Said for every refusal alike: a path may come from an
+# event that someone else wrote.
+remove_not_a_copy_note() {
+  printf '%s is not a copy of this project in the folder given\n' "$1"
+}
+
+remove_unknown_how_note() {
+  printf 'a removal takes "%s" or "%s"\n' "$1" "$2"
+}
+
+# Takes the copy and what it holds.
+remove_kept_note() {
+  printf '%s is kept: %s\n' "$1" "$2"
+}
+
+# Takes the copy. Said where nothing was removed.
+remove_not_set_aside_note() {
+  printf '%s could not be set aside for deletion\n' "$1"
+}
+
+# Takes the copy and the folder its leftovers lie in.
+remove_cut_short_note() {
+  printf '%s was set aside, but its deletion was cut short: what is left lies in %s\n' "$1" "$2"
+}

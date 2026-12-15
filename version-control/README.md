@@ -9,10 +9,13 @@ from where the kit sits, never from its caller. It acts on no repository
 but the project and the sub-repositories the project's committed
 `.gitmodules` names. The push sends only a repository's default branch,
 as its origin names it, to the one url recorded for that origin, and
-never forces. No line it prints carries a url.
+never forces. No line it prints carries a url. It removes a copy only
+where it finds no unsaved work there, unless its caller asks for the copy
+gone whatever it holds, and a copy it cannot read holds work.
 
 Its library is its published side: other parts of the kit and the
 project may source any file in it. Each function there takes what it
 needs as arguments.
 
-Needs nothing but `bash` and `git`.
+Needs nothing but `bash` and `git`, and, to see whether a process works
+inside a copy, Linux's process table and GNU `find`.

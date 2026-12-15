@@ -3,6 +3,15 @@
 # caller names, never on the terminal, as git's messages may carry a url and a
 # url may hold a credential. Expects the words library sourced.
 
+# A copy's log lies beside the copy's folder, named for it, as its record
+# does, so it goes with the copy and no file inside the copy can pass for it.
+COPY_LOG_SUFFIX=".log"
+
+# Where the log of the copy at the given folder lies.
+copy_log_path() {
+  printf '%s%s\n' "${1%/}" "$COPY_LOG_SUFFIX"
+}
+
 # Ends the make or refresh that calls it: writes the failure to the log, says
 # on stdout what the word named prints, called with the arguments after it,
 # and exits. Called only inside the make's subshell, which it ends.
