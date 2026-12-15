@@ -2,8 +2,8 @@
 # The push of a repository's default branch to its origin, and nothing else:
 # the project itself, or a sub-repository its committed .gitmodules names.
 #
-# Expects the words, git variables, repository, committed modules, relative
-# urls and origin libraries sourced.
+# Expects the words, stopping, git variables, repository, committed modules,
+# relative urls and origin libraries sourced.
 #
 # A project may let sessions run its push without asking. Every check below
 # then stands between that leave and a push somewhere other than the
@@ -12,14 +12,10 @@
 # (`-c remote.origin.pushurl=<any server>`, `-c core.sshCommand=<any
 # program>`), which is why the push takes a path and no option.
 
-# Says on stderr, in the push's frame, what the word named prints, called with
-# the arguments after it, and exits: called inside the push, it ends only the
-# push's subshell.
+# Refuses under the push's name. Takes the word for why and the word's
+# arguments: called inside the push, it ends only the push's subshell.
 refuse_push() {
-  local reason
-  reason="$("$@")"
-  version_control_refused_note "$VERSION_CONTROL_PUSH_NAME" "$reason" >&2
-  exit 1
+  refuse_command "$VERSION_CONTROL_PUSH_NAME" "$@"
 }
 
 # Pushes the repository at the path, . for the project, to its origin's

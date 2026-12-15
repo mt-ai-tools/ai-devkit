@@ -457,6 +457,7 @@ refused_unfound() {
 # --- The library's push, handed the commit a caller checked.
 
 library_push() {
+  . "$part/lib/stopping.sh"
   . "$part/lib/git-variables.sh"
   . "$part/lib/repository.sh"
   . "$part/lib/committed-modules.sh"

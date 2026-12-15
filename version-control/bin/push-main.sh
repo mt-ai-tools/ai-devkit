@@ -18,6 +18,7 @@ shopt -s inherit_errexit
 
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../lib/words.sh"
+. "$here/../lib/stopping.sh"
 . "$here/../lib/git-variables.sh"
 . "$here/../lib/project.sh"
 . "$here/../lib/repository.sh"

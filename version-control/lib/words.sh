@@ -12,6 +12,11 @@ version_control_refused_note() {
   printf '%s: refused: %s\n' "$1" "$2"
 }
 
+# Takes the command, the reason and the log its output is kept in.
+version_control_failed_note() {
+  printf '%s: failed: %s; its output is kept in %s\n' "$1" "$2" "$3"
+}
+
 # --- The push. No line carries a url: a url may hold a credential.
 
 # Said on stdout before the push runs, so a push run from the wrong place
