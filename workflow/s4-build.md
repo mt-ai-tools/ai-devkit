@@ -57,8 +57,8 @@ Don't:
 When: a builder reports a red its step does not explain.
 Do:
 - Once the step is committed and pushed, the session takes a clean
-  copy of the pushed work through the copy command the kit's settings
-  name, runs that suite in it, and gives the copy back.
+  copy of the pushed work with version-control's clean copy command,
+  runs that suite in it, and gives the copy back.
 - Green there: someone else's unfinished work caused it; the session
   says so to the operator.
 - Red there: the session runs it once more in the copy as it stood

@@ -116,7 +116,6 @@ default_values() {
     "AIDK_PLANS${us}kept$us$project/aidk-plans" \
     "AIDK_REVIEW${us}kept$us$project/aidk-review" \
     "AIDK_ORGANIZER${us}kept$us$project/aidk-organizer" \
-    "AIDK_CLEAN_COPY${us}command$us$project/aidk-clean-copy" \
     "AIDK_VERSION_CONTROL_COPIES${us}pool$us$project/../aidk-copies" \
     "AIDK_VERSION_CONTROL_AFTER_COPY${us}command$us$project/aidk-after-copy" \
     "AIDK_VERSION_CONTROL_SUB_REPOSITORIES${us}word${us}pinned"
@@ -158,7 +157,7 @@ default_values() {
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "AIDK_RULES${us}kept$us$project/docs/agent-rules" ]
   [ "${lines[1]}" = "AIDK_SHAPES${us}kept$us$kit/presets/shapes" ]
-  [ "${#lines[@]}" -eq 10 ]
+  [ "${#lines[@]}" -eq 9 ]
 }
 
 @test "a path beginning with a slash is taken as written" {
