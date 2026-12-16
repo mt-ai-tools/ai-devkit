@@ -33,8 +33,8 @@ summary: Ship the tests a change owes with the change, once, in the block that m
 - A test that reads a stylesheet's text proves no look. A shared piece
   promises a look: a size, a spacing, a layout at each width. That look is
   measured in a browser, on the drawn page, in the block that makes the
-  piece. A screen's own look is judged by a person, never by a test or a
-  saved picture.
+  piece. The operator judges a screen's own look; no test and no saved
+  picture does.
 - Every screen is opened by one generated check that proves it draws. A
   new screen is in that check without a case written for it. No screen has
   a check of its own that it draws.
@@ -61,13 +61,20 @@ lost? When unsure, take the higher one.
 |       |                           | as an answer of its own        |                  |
 +-------+---------------------------+--------------------------------+------------------+
 | C     | it looks wrong, is seen   | a look a shared piece promises | every promised   |
-|       | at once and fixed cheaply | is measured (above); any other | look is measured |
-|       |                           | look owes none; the check over |                  |
-|       |                           | every screen proves a screen   |                  |
-|       |                           | draws                          |                  |
+|       | at once and fixed cheaply | is measured (above); a         | look is measured |
+|       |                           | screen's own look owes none:   |                  |
+|       |                           | the operator judges it; the    |                  |
+|       |                           | check over every screen proves |                  |
+|       |                           | that each screen draws         |                  |
 +-------+---------------------------+--------------------------------+------------------+
 | D     | the type check or the     | none                           | —                |
 |       | build would catch it      |                                |                  |
++-------+---------------------------+--------------------------------+------------------+
+| E     | a written rule, shape or  | none: the reviewer checks it.  | —                |
+|       | convention says where     | Any harm the break does        |                  |
+|       | code sits or what it      | keeps the tests of its level   |                  |
+|       | uses, and the code        |                                |                  |
+|       | breaks it                 |                                |                  |
 +-------+---------------------------+--------------------------------+------------------+
 ```
 
@@ -87,12 +94,12 @@ lost? When unsure, take the higher one.
 - A feature about several things relating — grouped, shared, ordered,
   ranked, colliding — is not proved with one of them: with one, every
   reading of the code passes.
-- Tests a level does not owe, or past its stopping point, are a finding:
-  the reviewer names them, and the operator decides whether they are
-  loosened or removed. A test that proves again what another test proves,
-  in its own block or another, is past it. A test is removed as proved
-  elsewhere only on a break made in its own place. That break is in what
-  the place decides, shows or forwards, never in the piece it uses. It
-  must also turn the other test red, or be one that cannot be made without
-  a type or build error. A level A test is never removed on a type or
-  build error alone.
+- Tests a level does not owe, or past its stopping point, are a finding,
+  and the reviewer names them. The workflow's decisions say who loosens
+  or removes such a test. A test that proves again what another test
+  proves, in its own block or another, is past it. A test is removed as
+  proved elsewhere only on a break made in its own place. That break is in
+  what the place decides, shows or forwards, never in the piece it uses.
+  It must also turn the other test red, or be one that cannot be made
+  without a type or build error. A level A test is never removed on a type
+  or build error alone.

@@ -23,30 +23,32 @@ description: Who decides each kind of choice and fix, and what the operator sees
 
 ## Fixes
 
-| Fix                                                                               | Level    |
-|-----------------------------------------------------------------------------------|----------|
-| Flattening nesting, or renaming a name used only in its file, behaviour unchanged | Told     |
-| Renaming anything used beyond its file                                            | Told     |
-| Rewording a refusal to the generic one the code already gives                     | Told     |
-| Removing or rotating a secret                                                     | Operator |
-| Closing a path that fails open                                                    | Told     |
-| Writing a missing why-comment whose reason the code, its tests or its commit show | Told     |
-| A why-comment whose reason would have to be guessed                               | Operator |
-| Rewriting a sentence that names a block's user, to say what the block is          | Told     |
-| A block that truly depends on its user                                            | Operator |
-| Rewording a name from the code out of prose                                       | Told     |
-| A sentence with nothing left once the name is gone                                | Told     |
-| Writing or reshaping a README from what the code shows                            | Told     |
-| Adding a test for behaviour a finding names                                       | Told     |
-| A test for behaviour written down nowhere                                         | Told     |
-| Lifting a named concern out of a file, or splitting a file along a named seam     | Told     |
-| A concern or seam that is arguable                                                | Advisor  |
-| Moving a literal to a named constant, and naming it                               | Told     |
-| A constant that needs a new home inside an existing module                        | Told     |
-| Writing a migration note for a break a finding establishes                        | Told     |
-| Whether a change is a break                                                       | Advisor  |
-| Deleting a copy where the source is named                                         | Told     |
-| A copy where either place could be the source                                     | Advisor  |
+| Fix                                                                                                     | Level    |
+|---------------------------------------------------------------------------------------------------------|----------|
+| Flattening nesting, or renaming a name used only in its file, behaviour unchanged                       | Told     |
+| Renaming anything used beyond its file                                                                  | Told     |
+| Rewording a refusal to the generic one the code already gives                                           | Told     |
+| Removing or rotating a secret                                                                           | Operator |
+| Closing a path that fails open                                                                          | Told     |
+| Writing a missing why-comment whose reason the code, its tests or its commit show                       | Told     |
+| A why-comment whose reason would have to be guessed                                                     | Operator |
+| Rewriting a sentence that names a block's user, to say what the block is                                | Told     |
+| A block that truly depends on its user                                                                  | Operator |
+| Rewording a name from the code out of prose                                                             | Told     |
+| A sentence with nothing left once the name is gone                                                      | Told     |
+| Writing or reshaping a README from what the code shows                                                  | Told     |
+| Adding a test for behaviour a finding names                                                             | Told     |
+| A test for behaviour written down nowhere                                                               | Told     |
+| Removing a test whose behaviour another test proves, after a break in its own place turns that test red | Told     |
+| Loosening or removing any other test a level does not owe                                               | Operator |
+| Lifting a named concern out of a file, or splitting a file along a named seam                           | Told     |
+| A concern or seam that is arguable                                                                      | Advisor  |
+| Moving a literal to a named constant, and naming it                                                     | Told     |
+| A constant that needs a new home inside an existing module                                              | Told     |
+| Writing a migration note for a break a finding establishes                                              | Told     |
+| Whether a change is a break                                                                             | Advisor  |
+| Deleting a copy where the source is named                                                               | Told     |
+| A copy where either place could be the source                                                           | Advisor  |
 
 ## Levels
 
