@@ -93,6 +93,18 @@ file_untouched() {
   [ "$status" -eq 0 ]
 }
 
+@test "a check naming itself at a line's start with a colon is read as red" {
+  command_saying 1 "check-declared: a command is written down nowhere"
+  check "check-declared"
+  [ "$status" -eq 0 ]
+}
+
+@test "a check's name with a colon inside a line is not red" {
+  command_saying 1 "error: check-declared: did not run"
+  check "check-declared"
+  [ "$status" -eq 1 ]
+}
+
 @test "the name is read as plain text, never as a pattern" {
   command_saying 1 "not ok 1 answerXkept"
   check "answer.kept"

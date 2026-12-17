@@ -8,8 +8,9 @@
 # The old text must stand in the file exactly once, and is replaced as plain
 # text, never as a pattern. The test is named by its name, or, for a
 # type-level test, by its TypeScript file and line as <test file>:<line>. Red
-# means a line the test runner prints for a failed test names the test, or for
-# a test named by its place, a type error at that file's line: a command that
+# means a line the test runner prints for a failed test names the test, a check
+# named as the test starts a line with its name and a colon, or for a test
+# named by its place, a type error at that file's line: a command that
 # failed only to build, or with a type error elsewhere, proves nothing about
 # the test, and is reported as not red with its last lines.
 #

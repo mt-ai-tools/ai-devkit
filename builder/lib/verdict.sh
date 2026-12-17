@@ -5,8 +5,9 @@
 # A failing command is not yet a failing test: a break that stops the code
 # compiling fails every test file at once, or the build before them, and
 # proves nothing about the one test it was aimed at. So a break counts only
-# where a line the test runner prints for a failed test names that test, or,
-# for a test named by its file and line, where a type error stands at that line.
+# where a line the test runner prints for a failed test names that test, where
+# a check named as the test starts a line with its name and a colon, or, for a
+# test named by its file and line, where a type error stands at that line.
 
 # How each runner the kit's projects use marks a failed test on its own line:
 # vitest's failure mark and its summary's FAIL, playwright's cross, and the TAP
@@ -16,10 +17,15 @@ BREAK_CHECK_FAILURE_MARKS='×|✗|✘|FAIL'
 BREAK_CHECK_TAP_FAILURE='^not ok '
 
 # Succeeds where a line of the output, read on stdin, is a failed-test line
-# that holds the name. The name is matched as plain text, never as a pattern.
+# that holds the name, or starts with the name and a colon: a check that is no
+# test runner, such as one that reads a package's files, reports its finding
+# under its own name, as command-line tools report an error. The command failed,
+# or nothing is read, so a check naming itself while passing is no red. The name
+# is matched as plain text, never as a pattern.
 names_failed_test() {
   awk -v name="$1" -v marks="(^|[[:space:]])(${BREAK_CHECK_FAILURE_MARKS})([[:space:]]|$)" -v tap="$BREAK_CHECK_TAP_FAILURE" '
     index($0, name) && ($0 ~ marks || $0 ~ tap) { found = 1 }
+    index($0, name ":") == 1 { found = 1 }
     END { exit found ? 0 : 1 }
   '
 }
