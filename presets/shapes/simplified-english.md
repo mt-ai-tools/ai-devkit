@@ -27,8 +27,9 @@ Prose follows the writing rules of Simplified Technical English
 - No more than three nouns stand in a row. A longer chain takes a
   preposition.
 - One sentence says one thing.
-- A sentence has at most 20 words in a procedure and 25 in a
-  description. A longer sentence is split in two.
+- A sentence has at most 20 words. A longer sentence is split in two.
+- A list item says one fact, in at most two sentences. More facts
+  become more items.
 - Rewording keeps every condition, cause, time relation and figure:
   "while it was stopping" never becomes "stopped".
 - Steps whose order matters are numbered.
