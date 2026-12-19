@@ -29,8 +29,8 @@ Prose follows the writing rules of Simplified Technical English
 - One sentence says one thing.
 - A sentence aims at 20 words at most. A longer sentence is split in
   two, unless the split makes it harder to read.
-- A list item says one fact, in at most two sentences. More facts
-  become more items.
+- A list item aims at one fact, in at most two sentences. More facts
+  become more items, unless the split makes them harder to read.
 - Rewording keeps every condition, cause, time relation and figure:
   "while it was stopping" never becomes "stopped".
 - Steps whose order matters are numbered.
