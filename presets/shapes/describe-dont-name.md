@@ -23,7 +23,7 @@ Exempt:
 - Prose may point at sibling prose that lives at least as long as it
   does. A broken link is findable; a stale identifier is not. A lasting
   text never points at a temporary one that will be deleted while it
-  still stands: it says the thing itself instead.
+  still exists: it says the thing itself instead.
 - A migration note names freely: its identifiers are history, and history
   cannot rot.
 - A why-comment may name the specific library, tool, or version that caused
