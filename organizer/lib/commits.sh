@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
-# The organizer's commits: every path of the briefs folder that carries the
-# name of a brief an action names, committed whole as it stands, in the
-# project's repository, and nothing else. It commits through the
+# The organizer's commits: the shared records an action names, each committed
+# whole as it stands, in the project's repository, and nothing else. A record
+# is a path of the briefs folder that carries the name of a brief, a file of
+# the conventions folder, or the config file. It commits through the
 # version-control part's commit of named paths, and never pushes. Sourced,
 # never executed.
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/git-variables.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/config.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/../../version-control/lib/repository.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/../../version-control/lib/committed-modules.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/../../version-control/lib/copy-left-out.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/../../version-control/lib/commit-paths.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/levels.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/words.sh"
+
+# The status of a commit that found nothing changed in the paths given. Set
+# apart from a failure's 1, so the actions that only commit can say so, and
+# the actions that write can let it pass.
+ORGANIZER_COMMIT_UNCHANGED=2
 
 # --- Transforms.
 
@@ -28,40 +35,93 @@ list_name_paths() {
   printf '%s%s.md\n' "${within:+$within/}" "$name"
 }
 
+# The names given, joined as a commit's subject and the organizer's words name
+# several records.
+format_record_names() {
+  local names
+  names="$(IFS=,; printf '%s' "$*")"
+  printf '%s\n' "${names//,/, }"
+}
+
 # --- Reads.
 
-# The briefs folder as a path from the project's root, each by where it really
+# The folder given as a path from the project's root, each by where it really
 # lies, links resolved; nothing where the folder is the root. Status 1 where
 # the folder lies outside the root, and 2 where either cannot be resolved.
-find_plans_within() {
-  local plans="$1" root="$2" real_plans real_root
-  real_plans="$(cd -- "$plans" 2>/dev/null && pwd -P)" || return 2
+find_folder_within() {
+  local folder="$1" root="$2" real_folder real_root
+  real_folder="$(cd -- "$folder" 2>/dev/null && pwd -P)" || return 2
   real_root="$(cd -- "$root" 2>/dev/null && pwd -P)" || return 2
-  [ "$real_plans" != "$real_root" ] || return 0
-  [[ "$real_plans" == "$real_root"/* ]] || return 1
-  printf '%s\n' "${real_plans#"$real_root"/}"
+  [ "$real_folder" != "$real_root" ] || return 0
+  [[ "$real_folder" == "$real_root"/* ]] || return 1
+  printf '%s\n' "${real_folder#"$real_root"/}"
+}
+
+# True if git tracks any of the paths given, from the root of the repository
+# given, in its index or in the commit checked out: a file removed and not yet
+# committed is still tracked. A list that cannot be read is no answer, and
+# reads as untracked.
+is_tracked_path() (
+  local root="$1" known
+  shift
+  clear_inherited_git_variables || exit 1
+  known="$(GIT_LITERAL_PATHSPECS=1 git -C "$root" ls-files --with-tree=HEAD -- "$@" 2>/dev/null)" || exit 1
+  [ -n "$known" ]
+)
+
+# True if a brief by the name given stands in the briefs folder, in a level
+# or in none, or git tracks one there. The name must already have passed
+# is_brief_name.
+is_kept_brief_name() {
+  local plans="$1" root="$2" name="$3" within status=0 level path listed
+  local -a paths=()
+  for level in "${BRIEF_LEVEL_NAMES[@]}" ""; do
+    path="$plans/${level:+$level/}$name.md"
+    [ ! -e "$path" ] && [ ! -L "$path" ] || return 0
+  done
+  within="$(find_folder_within "$plans" "$root")" || status=$?
+  [ "$status" -eq 0 ] || return 1
+  listed="$(list_name_paths "$within" "$name")"
+  mapfile -t paths <<<"$listed"
+  is_tracked_path "$root" "${paths[@]}"
 }
 
 # --- Writes.
 
-# Commits every path that carries one of the names given, under the subject
-# given, in the repository at the project's root, and prints nothing on
-# stdout. Takes the briefs folder, the root, the subject, then the names.
+# Commits the paths given, from the project's root, under the subject given,
+# and prints nothing on stdout. Takes the root, the subject, the names the
+# words name the records by, then the paths.
 #
-# Nothing to commit is status 0, said nowhere. A path git ignores, or a
-# briefs folder outside the project's repository, is not committed, said on
-# stderr, status 0: what the action wrote stands, and the project chose not to
-# keep it in version control. A commit that fails, another process holding
-# git's own lock among the causes, is said on stderr, status 1: what the
-# action wrote stands on disk, and the next action that names the brief
-# commits it.
-commit_brief_names() {
+# Nothing to commit is ORGANIZER_COMMIT_UNCHANGED, said nowhere. A path git
+# ignores is not committed, said on stderr, status 0: what stands on disk
+# stays, and the project chose not to keep it in version control. A commit
+# that fails, another process holding git's own lock among the causes, is
+# said on stderr, status 1: what stands on disk stays, and the next action
+# that names it commits it.
+commit_record_paths() {
+  local root="$1" subject="$2" names="$3" status=0
+  shift 3
+  commit_named_paths "$root" "$subject" "$@" >/dev/null || status=$?
+  case "$status" in
+    0) return 0 ;;
+    "$COMMIT_PATHS_UNCHANGED") return "$ORGANIZER_COMMIT_UNCHANGED" ;;
+    "$COMMIT_PATHS_IGNORED") commit_ignored_note "$names" >&2; return 0 ;;
+    "$COMMIT_PATHS_LOCKED") commit_git_locked_note "$names" >&2; return 1 ;;
+  esac
+  commit_failed_note "$names" >&2
+  return 1
+}
+
+# Commits every path that carries one of the names given, as
+# commit_record_paths does. Takes the briefs folder, the root, the subject,
+# then the names. A briefs folder outside the project's repository is not
+# committed, said on stderr, status 0, as a path git ignores.
+commit_brief_paths() {
   local plans="$1" root="$2" subject="$3" within status=0 name names listed
   local -a paths=() name_paths=()
   shift 3
-  names="$(IFS=,; printf '%s' "$*")"
-  names="${names//,/, }"
-  within="$(find_plans_within "$plans" "$root")" || status=$?
+  names="$(format_record_names "$@")"
+  within="$(find_folder_within "$plans" "$root")" || status=$?
   case "$status" in
     0) ;;
     1) commit_outside_note "$names" >&2; return 0 ;;
@@ -72,12 +132,41 @@ commit_brief_names() {
     mapfile -t name_paths <<<"$listed"
     paths+=("${name_paths[@]}")
   done
-  commit_named_paths "$root" "$subject" "${paths[@]}" >/dev/null || status=$?
+  commit_record_paths "$root" "$subject" "$names" "${paths[@]}"
+}
+
+# As commit_brief_paths, with nothing to commit status 0: an action that wrote
+# a brief may find it written as it stood.
+commit_brief_names() {
+  local status=0
+  commit_brief_paths "$@" || status=$?
+  [ "$status" -ne "$ORGANIZER_COMMIT_UNCHANGED" ] || return 0
+  return "$status"
+}
+
+# Commits the conventions' files named, as commit_record_paths does. Takes the
+# conventions folder, the root, the subject, then the names, each the name of
+# a file directly in the folder, without its `.md`, and already judged by
+# refuse_unknown_convention. A conventions folder outside the project's
+# repository is not committed, said on stderr, status 0.
+commit_convention_paths() {
+  local conventions="$1" root="$2" subject="$3" within status=0 name names
+  local -a paths=()
+  shift 3
+  names="$(format_record_names "$@")"
+  within="$(find_folder_within "$conventions" "$root")" || status=$?
   case "$status" in
-    0 | "$COMMIT_PATHS_UNCHANGED") return 0 ;;
-    "$COMMIT_PATHS_IGNORED") commit_ignored_note "$names" >&2; return 0 ;;
-    "$COMMIT_PATHS_LOCKED") commit_git_locked_note "$names" >&2; return 1 ;;
+    0) ;;
+    1) commit_conventions_outside_note "$names" >&2; return 0 ;;
+    *) commit_failed_note "$names" >&2; return 1 ;;
   esac
-  commit_failed_note "$names" >&2
-  return 1
+  for name in "$@"; do
+    paths+=("${within:+$within/}$name.md")
+  done
+  commit_record_paths "$root" "$subject" "$names" "${paths[@]}"
+}
+
+# Commits the config file at the project's root, as commit_record_paths does.
+commit_config_path() {
+  commit_record_paths "$1" "$2" "$CONFIG_FILE_NAME" "$CONFIG_FILE_NAME"
 }

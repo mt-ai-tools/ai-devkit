@@ -162,6 +162,30 @@ project_state() {
   [ "$actual" = "$origin_before" ]
 }
 
+@test "a built, a rewrite, a save, a convention and a setting, each with the lock held past the limit, are refused in the organizer's words, with no commit" {
+  shorten_lock_wait 1
+  mkdir -p "$project/aidk-conventions"
+  printf '# Names\n' >"$project/aidk-conventions/names.md"
+  printf '\n## Steps\n\n1. **Bin.** Built 2026-10-01.\n' >>"$trash"
+  printf '# The settings\n' >"$project/aidk-config.env"
+  waited="$(lock_wait_note "$ORGANIZER_LOCK_NAME" 1)"
+  unlocked="$(refuse_action_unlocked_note)"
+  refused="$waited"$'\n'"$unlocked"
+  hold_the_lock
+  until_holding
+  before="$(project_state)"
+
+  for action in "built file-trash 1" "rewrite file-trash Rewritten" "save Saved file-trash" \
+    "convention Approved names" "setting Set"; do
+    read -ra words <<<"$action"
+    run --separate-stderr organizer "${words[@]}"
+    [ "$status" -eq 1 ]
+    [ "$stderr" = "$refused" ]
+    actual="$(project_state)"
+    [ "$actual" = "$before" ]
+  done
+}
+
 @test "two actions at once on two briefs each make their commit" {
   # Both wait on a holder, and are let go together.
   hold_the_lock

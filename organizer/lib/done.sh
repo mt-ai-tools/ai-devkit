@@ -28,29 +28,16 @@ find_header_line() {
   ' "$1"
 }
 
-# --- Writes.
-
-# Finish a brief. Every other brief's after list is read first, and one that
-# cannot be read, or whose file cannot be, refuses the whole finish before
-# anything changes: whether it names the brief cannot be told, and a
-# half-made finish would leave a name behind that the check then reports as
-# missing. Each waiter is rewritten
-# where it lies, whatever its level, or in no level, since the name it waits
-# on is gone wherever it is read: written whole to a hidden copy beside it
-# and moved into place, its after line rewritten and every other byte copied
-# as it stood. A draft brief is never a waiter: its after list is not judged,
-# and one it does not hold must not refuse the finish.
-finish_brief() {
-  local plans="$1" marks="$2" brief="$3" file rows row name after items line text hidden
-  local waiters=() hiddens=() i
+# The file of every brief whose after list names the brief given, one a line,
+# wherever it lies, whatever its level, or in no level; nothing where none
+# does. A draft is never a waiter: its after list is not judged, and one it
+# does not hold must not refuse what asks. Refused, with nothing printed,
+# where the briefs cannot be listed or a brief's after list cannot be read:
+# whether it names the brief cannot be told.
+list_waiter_files() {
+  local plans="$1" brief="$2" rows row name items found=""
   local -A fields
-  refuse_unknown_brief "$plans" "$brief" || return 1
-  # Asked before anything changes: a finish that could not free the mark after
-  # deleting the brief would leave a mark naming a brief that is gone.
-  refuse_unwritable_marks_dir "$marks" || return 1
-  file="$(find_brief_file "$plans" "$brief")"
   rows="$(list_brief_rows "$plans")" || return 1
-
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     parse_brief_row "$row" fields || return 1
@@ -62,8 +49,29 @@ finish_brief() {
       return 1
     fi
     has_list_item "$items" "$brief" || continue
-    waiters+=("$(brief_path "$plans" "${fields[level]}" "$name")")
+    found+="$(brief_path "$plans" "${fields[level]}" "$name")"$'\n'
   done <<<"$rows"
+  printf '%s' "$found"
+}
+
+# --- Writes.
+
+# Finish a brief. Every waiter is found first, and a refusal there refuses
+# the whole finish before anything changes: a half-made finish would leave a
+# name behind that the check then reports as missing. Each waiter is
+# rewritten where it lies, since the name it waits on is gone wherever it is
+# read: written whole to a hidden copy beside it and moved into place, its
+# after line rewritten and every other byte copied as it stood.
+finish_brief() {
+  local plans="$1" marks="$2" brief="$3" file waiter_files after items line text hidden
+  local waiters=() hiddens=() i
+  refuse_unknown_brief "$plans" "$brief" || return 1
+  # Asked before anything changes: a finish that could not free the mark after
+  # deleting the brief would leave a mark naming a brief that is gone.
+  refuse_unwritable_marks_dir "$marks" || return 1
+  file="$(find_brief_file "$plans" "$brief")"
+  waiter_files="$(list_waiter_files "$plans" "$brief")" || return 1
+  [ -z "$waiter_files" ] || mapfile -t waiters <<<"$waiter_files"
 
   for i in "${!waiters[@]}"; do
     line="$(find_header_line "${waiters[$i]}" after)"

@@ -30,6 +30,19 @@
 #   wait <brief> <on>         write into a brief that it waits on another,
 #                             and commit it, printing the path it changed
 #   waits <brief>             the briefs a brief waits on, one a line
+#   built <brief> <step>      commit a brief once the session wrote a step's
+#                             built mark into it
+#   rewrite <brief> <message> commit a brief the session wrote or rewrote,
+#                             wherever it lies and lay, with every brief that
+#                             waits on it
+#   save <message> <brief>... commit the briefs named, as they stand
+#   convention <message> <name>...
+#                             commit the conventions' files named, each by its
+#                             name in the conventions folder, without its .md
+#   setting <message>         commit the config file, as it stands
+#
+# Each message is one line of the session's own words, and follows the
+# commit's subject.
 #
 # Status: 0 when it did what was asked and found nothing wrong; 1 for a
 # refusal, a problem the check found, or a usage it does not know. One
@@ -38,9 +51,10 @@
 # reader's own reason, before any operation runs.
 #
 # Every command that writes a brief, a draft or a mark runs under the
-# organizer's one lock and commits what it changed; it never pushes. The
-# reading commands and the frees take no lock and commit nothing, so a
-# session's end never waits on another's action.
+# organizer's one lock and commits what it changed; so does every command that
+# only commits, and none of them writes a file. None pushes. The reading
+# commands and the frees take no lock and commit nothing, so a session's end
+# never waits on another's action.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -60,6 +74,7 @@ tool_root="$(cd "$here/.." && pwd)"
 . "$tool_root/lib/left.sh"
 . "$tool_root/lib/wait.sh"
 . "$tool_root/lib/actions.sh"
+. "$tool_root/lib/commit-actions.sh"
 
 usage() {
   refuse_usage_note >&2
@@ -146,6 +161,27 @@ case "$command" in
   waits)
     [ "$#" -eq 1 ] || usage
     list_awaited_briefs "$plans" "$1"
+    ;;
+  built)
+    [ "$#" -eq 2 ] || usage
+    run_organizer_action built_action "$plans" "$root" "$1" "$2"
+    ;;
+  rewrite)
+    [ "$#" -eq 2 ] || usage
+    run_organizer_action rewrite_action "$plans" "$root" "$1" "$2"
+    ;;
+  save)
+    [ "$#" -ge 2 ] || usage
+    run_organizer_action save_action "$plans" "$root" "$@"
+    ;;
+  convention)
+    [ "$#" -ge 2 ] || usage
+    conventions="$(get_config_path AIDK_CONVENTIONS)"
+    run_organizer_action convention_action "$conventions" "$root" "$@"
+    ;;
+  setting)
+    [ "$#" -eq 1 ] || usage
+    run_organizer_action setting_action "$root" "$1"
     ;;
   *)
     usage

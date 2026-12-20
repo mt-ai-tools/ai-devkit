@@ -21,6 +21,15 @@ that lies outside the project's repository, is written and not
 committed. The reading commands and the frees take no lock and commit
 nothing.
 
+The commands that only commit run under the same lock and write no
+file: a session edits the record with its own tools, and the command
+commits it whole as it stands. Each commits a brief once a step's built
+mark is written, a brief written or rewritten with every brief that
+waits on it, the briefs named, the conventions' files named, or the
+config file. A convention's file is named by its name in the
+conventions folder, and a link there is refused. Each takes a one-line
+message of the session's own, which follows the commit's subject.
+
 A new draft's summary and text come from a file the command names. The
 command reads nothing from its standard input.
 
