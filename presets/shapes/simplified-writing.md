@@ -1,5 +1,5 @@
 ---
-enforce: [before-acting, before-finishing]
+enforce: [before-thinking, before-acting, before-finishing]
 work: [write, report, talk, commit]
 summary: Write prose in every language by the writing rules of Simplified Technical English: who acts, plain verbs, one name per thing, every word carrying information.
 ---
