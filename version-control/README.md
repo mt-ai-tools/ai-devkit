@@ -19,6 +19,11 @@ take never refreshes one that stands, and a clean copy goes at its free
 whatever it holds, or at a later take once the program that asked for it
 has ended.
 
+Its commit takes the paths its caller names, in the one repository named,
+and commits nothing else: whatever else stands staged or changed there
+stays as it was. It takes no lock of the kit's, as its caller holds one, and
+it never pushes.
+
 Its library is its published side: other parts of the kit and the
 project may source any file in it. Each function there takes what it
 needs as arguments. The finding of the repository the kit lies in, and
