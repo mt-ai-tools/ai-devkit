@@ -240,6 +240,42 @@ refuse_draft_not_written_note() {
   printf 'The draft %s could not be written, so nothing was.\n' "$1"
 }
 
+# --- The lock every action that writes takes.
+
+refuse_action_unlocked_note() {
+  printf 'The organizer'\''s lock could not be taken, so nothing was changed.\n'
+}
+
+# --- The commits. A subject opens with the brief's name and the action, so the
+# history reads as which brief each commit is about.
+
+commit_take_subject() { printf '%s: taken\n' "$1"; }
+commit_wait_subject() { printf '%s: waits on %s\n' "$1" "$2"; }
+commit_draft_subject() { printf '%s: drafted\n' "$1"; }
+commit_done_text_subject() { printf '%s: its last text, before done\n' "$1"; }
+commit_done_subject() { printf '%s: done, and taken out of the briefs that waited on it\n' "$1"; }
+
+# Each names the briefs whose files were not committed.
+commit_ignored_note() {
+  printf '%s: not committed, as git ignores where it lies; what the organizer wrote stands.\n' "$1"
+}
+
+commit_outside_note() {
+  printf '%s: not committed, as the briefs folder lies outside the project'\''s repository; what the organizer wrote stands.\n' "$1"
+}
+
+commit_git_locked_note() {
+  printf '%s: not committed, as another process holds git'\''s lock on the project'\''s index; what the organizer wrote stands, and the next action that names it commits it.\n' "$1"
+}
+
+commit_failed_note() {
+  printf '%s: not committed, as the commit failed; what the organizer wrote stands, and the next action that names it commits it.\n' "$1"
+}
+
+refuse_done_uncommitted_note() {
+  printf '%s: its last text could not be committed, so it was not finished.\n' "$1"
+}
+
 # --- The list. Every brief's line carries its level after its name, so the
 # order read off the levels shows on the line itself.
 

@@ -1,6 +1,11 @@
 # A throwaway project for the organizer's suites: a briefs folder with its four
 # level folders, a clock pinned to one moment, and helpers that write briefs,
 # drafts and marks. Loaded by the suites, never run alone.
+#
+# The project holds one commit from the start, as a project in use does, so
+# an action's commit has a commit to stand on. Git reads no config but the
+# suite's own: a home of its own for the inherited global level, and no
+# system level.
 
 # Every suite runs against a project of its own, never the one the suite is
 # run from: a copy of the kit, its organizer and its shared library, is laid
@@ -13,10 +18,17 @@ setup_project() {
   top="$(cd "$BATS_TEST_TMPDIR" && pwd -P)"
   project="$top/project"
   kit="$project/tools/kit"
-  git init --quiet "$project"
+  export HOME="$top/home"
+  export GIT_CONFIG_NOSYSTEM=1
+  export GIT_AUTHOR_NAME=suite GIT_AUTHOR_EMAIL=suite@example.invalid
+  export GIT_COMMITTER_NAME=suite GIT_COMMITTER_EMAIL=suite@example.invalid
+  mkdir -p "$HOME"
+  git init --quiet -b main "$project"
+  git -C "$project" commit --quiet --allow-empty -m first
   mkdir -p "$kit"
   cp -R "$BATS_TEST_DIRNAME/.." "$kit/organizer"
   cp -R "$BATS_TEST_DIRNAME/../../lib" "$kit/lib"
+  cp -R "$BATS_TEST_DIRNAME/../../version-control" "$kit/version-control"
   script="$kit/organizer/bin/organizer.sh"
   lib="$kit/organizer/lib"
   # shellcheck source=../lib/words.sh
@@ -71,4 +83,25 @@ mark() {
 # A folder under the project root, for touches and creates to name.
 place() {
   mkdir -p "$project/$1"
+}
+
+# The briefs folder, committed as it stands.
+commit_plans() {
+  git -C "$project" add --all -- "$plans"
+  git -C "$project" commit --quiet -m "$1"
+}
+
+# A bare repository as the project's origin, holding the project's main as it
+# stands; origin_refs reads back every ref it holds.
+add_origin() {
+  origin="$BATS_TEST_TMPDIR/origin"
+  git init --quiet --bare -b main "$origin"
+  git -C "$project" remote add origin "$origin"
+  git -C "$project" push --quiet origin main
+  # shellcheck disable=SC2034 # Read by the suites that load this.
+  origin_before="$(origin_refs)"
+}
+
+origin_refs() {
+  git -C "$origin" for-each-ref --format='%(refname) %(objectname)'
 }

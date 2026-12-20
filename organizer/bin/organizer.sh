@@ -9,11 +9,12 @@
 #   drafts [<level>]          every draft, or one level's, one line each
 #   draft <level> <name> <session>
 #                             write a new draft into a level, written by a
-#                             session, printing the path it wrote; stdin hands
-#                             in the summary on its first line, then the
-#                             draft's text, opening with its "# " title line
+#                             session, and commit it, printing the path it
+#                             wrote; stdin hands in the summary on its first
+#                             line, then the draft's text, opening with its
+#                             "# " title line
 #   take <brief> <session>    mark a ready brief, or a draft, taken by a
-#                             session
+#                             session, and commit the brief where it changed
 #   free <session>            free every brief a session holds
 #   held <session>            the briefs a session holds and for how long,
 #                             one "<brief><TAB><age>" line each
@@ -23,9 +24,11 @@
 #   left <session>            the briefs and drafts a session wrote or holds,
 #                             one "<name><TAB><where it stands>" line each
 #   free-brief <brief>        free one brief, whoever holds it
-#   done <brief>              finish a brief, printing every path it changed
+#   done <brief>              commit a brief's last text, finish it, and
+#                             commit its removal and its waiters, printing
+#                             every path it changed
 #   wait <brief> <on>         write into a brief that it waits on another,
-#                             printing the path it changed
+#                             and commit it, printing the path it changed
 #   waits <brief>             the briefs a brief waits on, one a line
 #
 # Status: 0 when it did what was asked and found nothing wrong; 1 for a
@@ -33,6 +36,11 @@
 # non-zero status throughout, so whatever runs it need tell only success from
 # anything else. A config file the kit refuses stops it with the config
 # reader's own reason, before any operation runs.
+#
+# Every command that writes a brief, a draft or a mark runs under the
+# organizer's one lock and commits what it changed; it never pushes. The
+# reading commands and the frees take no lock and commit nothing, so a
+# session's end never waits on another's action.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -51,6 +59,7 @@ tool_root="$(cd "$here/.." && pwd)"
 . "$tool_root/lib/taken.sh"
 . "$tool_root/lib/left.sh"
 . "$tool_root/lib/wait.sh"
+. "$tool_root/lib/actions.sh"
 
 usage() {
   refuse_usage_note >&2
@@ -98,14 +107,11 @@ case "$command" in
     ;;
   draft)
     [ "$#" -eq 3 ] || usage
-    write_draft "$plans" "$1" "$2" "$3"
+    run_organizer_action draft_action "$plans" "$root" "$1" "$2" "$3"
     ;;
   take)
     [ "$#" -eq 2 ] || usage
-    refuse_unknown_brief "$plans" "$1" || exit 1
-    refuse_waiting_brief "$plans" "$1" || exit 1
-    now="$(get_now)"
-    take_brief "$marks" "$1" "$2" "$now"
+    run_organizer_action take_action "$plans" "$root" "$marks" "$1" "$2"
     ;;
   free)
     [ "$#" -eq 1 ] || usage
@@ -129,11 +135,11 @@ case "$command" in
     ;;
   done)
     [ "$#" -eq 1 ] || usage
-    finish_brief "$plans" "$marks" "$1"
+    run_organizer_action done_action "$plans" "$root" "$marks" "$1"
     ;;
   wait)
     [ "$#" -eq 2 ] || usage
-    write_wait "$plans" "$1" "$2"
+    run_organizer_action wait_action "$plans" "$root" "$1" "$2"
     ;;
   waits)
     [ "$#" -eq 1 ] || usage

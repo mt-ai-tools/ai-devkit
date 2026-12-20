@@ -4,7 +4,7 @@
 # a name left behind can only ever be a mistake. Sourced, never executed.
 #
 # It changes files and stops there: it prints every path it deleted or
-# changed, and committing exactly those is left to whoever called it.
+# changed, and the organizer's action commits them.
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/header.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/names.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/flow-list.sh"

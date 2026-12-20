@@ -9,8 +9,17 @@ ready brief or a draft can be taken. A draft, work written short,
 is never offered; it may be taken to be built as small work.
 
 It changes only its own marks and the briefs and drafts a command
-names. It never runs version control. The brief writer adds only the
-one new brief and the waits the operator's yes named.
+names. The brief writer adds only the one new brief and the waits the
+operator's yes named.
+
+Each command that writes a brief, a draft or a mark runs under one lock
+of the project's, and commits what it changed: every file of the briefs
+folder that carries the name of a brief the command names, whole as it
+stands, and nothing else. It commits through the version-control part's
+commit of named paths, and never pushes. A file that git ignores, or
+that lies outside the project's repository, is written and not
+committed. The reading commands and the frees take no lock and commit
+nothing.
 
 Needs a working folder of its own on this machine, and nothing but
-`bash`, `awk` and `jq`.
+`bash`, `awk`, `jq`, `git` and `flock`.

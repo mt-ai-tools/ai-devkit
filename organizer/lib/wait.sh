@@ -72,8 +72,8 @@ list_awaited_briefs() {
 # --- Writes.
 
 # Write a wait into a brief: the brief given to wait on added to the end of
-# its after list, and the path changed printed, for whoever called it to
-# commit; nothing printed where it already waits on it, since nothing changed.
+# its after list, and the path changed printed; nothing printed where it
+# already waits on it, since nothing changed.
 # Only the after line changes, every other byte copied as it stood, through a
 # hidden copy beside the brief, wherever it lies, moved into place, as
 # finishing writes a waiter.

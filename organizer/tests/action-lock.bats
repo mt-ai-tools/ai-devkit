@@ -1,0 +1,199 @@
+# shellcheck disable=SC2154 # The throwaway project's variables are set by the setup the suite loads.
+# shellcheck disable=SC1010 # done is the organizer's subcommand here, never a loop's end.
+bats_require_minimum_version 1.5.0
+
+# Behavior tests for the organizer's one lock: an action that writes waits for
+# it before it reads a brief and holds it through its commit; one that cannot
+# get it in time changes nothing; and a free never takes it.
+#
+# Each test runs the organizer's command on a throwaway project with an
+# origin. Another process holds the lock through flock, as the runner takes
+# it, and is let go by the test.
+
+load project
+
+setup() {
+  setup_project
+  brief p2-required file-trash "Trash files." "[]" "[]" "[]"
+  brief p2-required sharing "Share files." "[]" "[]" "[]"
+  brief p3-conditional search "Search." "[file-trash]" "[]" "[]"
+  commit_plans "the briefs"
+  add_origin
+  trash="$plans/p2-required/file-trash.md"
+  # shellcheck source=../lib/actions.sh
+  . "$lib/actions.sh"
+  locks="$(find_project_locks)"
+  lock_file="$(to_lock_file "$locks" "$ORGANIZER_LOCK_NAME")"
+}
+
+# A holder that a failed test left waiting is let go, so the suite ends.
+teardown() {
+  let_go
+  wait
+}
+
+# Holds the organizer's lock in another process until let_go, then runs the
+# command given, if any, still holding it.
+hold_the_lock() {
+  mkdir -p "$locks"
+  # shellcheck disable=SC2016 # The holder's own bash expands these, not the test.
+  flock "$lock_file" bash -c 'touch "$1"; until [ -e "$2" ]; do sleep 0.01; done; shift 2; [ "$#" -eq 0 ] || "$@"' \
+    _ "$BATS_TEST_TMPDIR/holding" "$BATS_TEST_TMPDIR/let-go" "$@" &
+}
+
+# Waits until the other process holds the lock; status 1 after about ten
+# seconds, so a holder that never took it fails the test rather than hanging it.
+until_holding() {
+  local tries=0
+  until [ -e "$BATS_TEST_TMPDIR/holding" ]; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 1000 ] || return 1
+    sleep 0.01
+  done
+}
+
+# Waits until the count given of takers wait for the organizer's lock: the
+# runner's flock processes that hold the lock's file open. Status 1 after
+# about ten seconds, so an action that never waits for the lock fails the test.
+until_waiting() {
+  local tries=0 found process command_line held
+  while :; do
+    found=0
+    for process in /proc/[0-9]*; do
+      command_line="$(tr '\0' ' ' 2>/dev/null <"$process/cmdline")" || continue
+      [[ "$command_line" == "flock --wait "* ]] || continue
+      held="$(find "$process/fd" -lname "$lock_file" 2>/dev/null)" || true
+      [ -z "$held" ] || found=$((found + 1))
+    done
+    [ "$found" -lt "$1" ] || return 0
+    tries=$((tries + 1))
+    [ "$tries" -lt 100 ] || return 1
+    sleep 0.1
+  done
+}
+
+let_go() {
+  touch "$BATS_TEST_TMPDIR/let-go"
+}
+
+# Runs the organizer in the background with the arguments given; its status
+# lands in the file named.
+organizer_in_background() {
+  local status_file="$1"
+  shift
+  (
+    status=0
+    organizer "$@" >/dev/null 2>"$status_file.stderr" || status=$?
+    printf '%s\n' "$status" >"$status_file"
+  ) &
+}
+
+# The laid kit's runner waits the seconds given before it refuses a taker.
+shorten_lock_wait() {
+  sed -i "s/^LOCK_WAIT_SECONDS=.*/LOCK_WAIT_SECONDS=$1/" "$kit/lib/runners/lock.sh"
+  grep -qx "LOCK_WAIT_SECONDS=$1" "$kit/lib/runners/lock.sh"
+}
+
+# Every commit, file and mark an action could change.
+project_state() {
+  git -C "$project" rev-parse HEAD
+  git -C "$project" status --porcelain --untracked-files=all
+  find "$plans" "$project/aidk-organizer" -type f -print -exec cat {} + 2>/dev/null || true
+}
+
+@test "a wait started while another process holds the lock and changes the brief under it writes the after line once the lock is free, and the other's change stands" {
+  # The other process read the brief before the wait started, and writes its
+  # own version back under the lock: a wait that read the brief first would
+  # have its after line written over.
+  changed="$BATS_TEST_TMPDIR/changed.md"
+  { cat "$trash"; printf 'The other process'\''s finding.\n'; } >"$changed"
+  hold_the_lock cp "$changed" "$trash"
+  until_holding
+  organizer_in_background "$BATS_TEST_TMPDIR/waited" wait file-trash sharing
+  until_waiting 1
+  let_go
+  wait
+  waited="$(cat "$BATS_TEST_TMPDIR/waited")"
+  text="$(cat "$trash")"
+  [ "$waited" -eq 0 ]
+  [[ "$text" == *$'\nafter: [sharing]\n'* ]]
+  [[ "$text" == *"The other process's finding."* ]]
+  actual="$(git -C "$project" show HEAD:aidk-plans/p2-required/file-trash.md)"
+  [ "$actual" = "$text" ]
+  actual="$(origin_refs)"
+  [ "$actual" = "$origin_before" ]
+}
+
+@test "a take, a wait, a draft and a done, each with the lock held past the limit, are refused in the organizer's words, changing no file, mark or commit" {
+  shorten_lock_wait 1
+  printf 'An edit not yet committed.\n' >>"$trash"
+  waited="$(lock_wait_note "$ORGANIZER_LOCK_NAME" 1)"
+  unlocked="$(refuse_action_unlocked_note)"
+  refused="$waited"$'\n'"$unlocked"
+  hold_the_lock
+  until_holding
+  before="$(project_state)"
+
+  run --separate-stderr organizer take file-trash session-1
+  [ "$status" -eq 1 ]
+  [ "$stderr" = "$refused" ]
+  actual="$(project_state)"
+  [ "$actual" = "$before" ]
+
+  run --separate-stderr organizer wait file-trash sharing
+  [ "$status" -eq 1 ]
+  [ "$stderr" = "$refused" ]
+  actual="$(project_state)"
+  [ "$actual" = "$before" ]
+
+  run --separate-stderr organizer draft p4-optional new-item session-1 <<<$'Something broke.\n# Something broke today'
+  [ "$status" -eq 1 ]
+  [ "$stderr" = "$refused" ]
+  actual="$(project_state)"
+  [ "$actual" = "$before" ]
+
+  run --separate-stderr organizer done file-trash
+  [ "$status" -eq 1 ]
+  [ "$stderr" = "$refused" ]
+  actual="$(project_state)"
+  [ "$actual" = "$before" ]
+  actual="$(origin_refs)"
+  [ "$actual" = "$origin_before" ]
+}
+
+@test "two actions at once on two briefs each make their commit" {
+  # Both wait on a holder, and are let go together.
+  hold_the_lock
+  until_holding
+  organizer_in_background "$BATS_TEST_TMPDIR/first" wait file-trash sharing
+  organizer_in_background "$BATS_TEST_TMPDIR/second" wait search sharing
+  until_waiting 2
+  let_go
+  wait
+  first="$(cat "$BATS_TEST_TMPDIR/first")"
+  second="$(cat "$BATS_TEST_TMPDIR/second")"
+  log="$(git -C "$project" log -2 --format=%s)"
+  subjects="$(LC_ALL=C sort <<<"$log")"
+  one="$(commit_wait_subject file-trash sharing)"
+  other="$(commit_wait_subject search sharing)"
+  expected="$(LC_ALL=C sort <<<"$one"$'\n'"$other")"
+  [ "$first" -eq 0 ]
+  [ "$second" -eq 0 ]
+  [ "$subjects" = "$expected" ]
+  left="$(git -C "$project" status --porcelain -- aidk-plans)"
+  [ -z "$left" ]
+  actual="$(origin_refs)"
+  [ "$actual" = "$origin_before" ]
+}
+
+@test "a free with the lock held is done at once" {
+  mark file-trash session-1 "2026-10-04T21:00:00Z"
+  hold_the_lock
+  until_holding
+
+  # Well inside the runner's wait: a free that took the lock would still be
+  # waiting for it when cut off.
+  run timeout 15 "$script" free session-1
+  [ "$status" -eq 0 ]
+  [ ! -e "$marks/file-trash" ]
+}

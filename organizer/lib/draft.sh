@@ -10,8 +10,8 @@
 # title line. The title is handed in rather than made from the name: a name
 # is a few hyphenated words, and a title says what the item is.
 #
-# It writes one file and stops there: it prints the path it wrote, and
-# committing it is left to whoever called it, as after finishing a brief.
+# It writes one file and stops there: it prints the path it wrote, and the
+# organizer's action commits it, as it commits a finished brief.
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/header.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/names.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/levels.sh"
