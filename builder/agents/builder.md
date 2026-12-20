@@ -78,7 +78,7 @@ the session reads and commits, and the commit-per-chunk rule binds it there.
 
 ## Verify
 
-A test is written only where the ship-tests shape owes one, in the block
+A test is written only where the ship-checks shape owes one, in the block
 that shape names. Where that block is not one the step changes, stop and
 report it. Where the step's proof asks for a test the shape does not owe,
 stop and report that. Never write the test at the using place instead. A

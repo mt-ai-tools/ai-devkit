@@ -138,7 +138,7 @@ Do, in this order, and nothing else:
    needs, finishes well under the kit's builder size line. A long
    brief, or a step over code long to read, leaves less room to build,
    so its steps are smaller. A step's proof asks for a test only where
-   the ship-tests shape owes one, in the block that shape names. No proof
+   the ship-checks shape owes one, in the block that shape names. No proof
    asks for a picture or for a test of a screen's look. None asks for a
    test of a behaviour another block makes. A step that owes no test
    names the suites that must pass. A step that changes what a screen

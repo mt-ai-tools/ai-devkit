@@ -55,8 +55,13 @@ Do, in this order:
    adds each changed shared piece that draws, with one screen
    that shows it.
 3. Where the list is empty, the session says so and continues.
-4. The session gives the operator the list, with where each
-   screen opens on a running copy that holds those commits.
+4. The session gives the operator the list. For each screen it
+   says:
+   - where the screen opens on a running copy that holds those
+     commits;
+   - what changed on it;
+   - how to reach the changed state: what to press, what to
+     type, which width to try.
    It waits for the operator's answer.
 5. The session sorts what the operator finds wrong as
    s1-intake.md says.
@@ -71,7 +76,7 @@ Don't:
   and a commit does not.
 - The look approves no test, and no test is written in its
   place. A fault the look finds is fixed as any fault, with
-  the tests the ship-tests shape owes.
+  the tests the ship-checks shape owes.
 
 ## Closing a brief
 When: the look at changed screens is done:
