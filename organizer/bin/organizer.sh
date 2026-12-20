@@ -15,7 +15,8 @@
 #                             its "# " title line
 #   take <brief> <session>    mark a ready brief, or a draft, taken by a
 #                             session, and commit the brief where it changed
-#   free <session>            free every brief a session holds
+#   free <session>            free every brief a session holds, and let its
+#                             kept copies go
 #   held <session>            the briefs a session holds and for how long,
 #                             one "<brief><TAB><age>" line each
 #   taken [<path>...]         the briefs sessions hold, one
@@ -40,6 +41,9 @@
 #                             commit the conventions' files named, each by its
 #                             name in the conventions folder, without its .md
 #   setting <message>         commit the config file, as it stands
+#   changed <session>         one line for each brief that the session's taken
+#                             briefs name and that changed since its last
+#                             turn, saying where; the turn reminder's notice
 #
 # Each message is one line of the session's own words, and follows the
 # commit's subject.
@@ -54,7 +58,8 @@
 # organizer's one lock and commits what it changed; so does every command that
 # only commits, and none of them writes a file. None pushes. The reading
 # commands and the frees take no lock and commit nothing, so a session's end
-# never waits on another's action.
+# never waits on another's action. Nor does the notice, which writes only the
+# session's own kept copies, so a turn never waits either.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -75,6 +80,8 @@ tool_root="$(cd "$here/.." && pwd)"
 . "$tool_root/lib/wait.sh"
 . "$tool_root/lib/actions.sh"
 . "$tool_root/lib/commit-actions.sh"
+. "$tool_root/lib/kept.sh"
+. "$tool_root/lib/notice.sh"
 
 usage() {
   refuse_usage_note >&2
@@ -89,6 +96,7 @@ plans="$(get_config_path AIDK_PLANS)"
 root="$(get_project_root)"
 organizer_dir="$(get_config_path AIDK_ORGANIZER)"
 marks="$(marks_dir "$organizer_dir")"
+kept="$(kept_dir "$organizer_dir")"
 
 # A missing briefs folder is refused rather than listed as empty: an empty
 # list would read as nothing to do, when the folder was never found.
@@ -133,6 +141,9 @@ case "$command" in
   free)
     [ "$#" -eq 1 ] || usage
     free_session "$marks" "$1"
+    # The marks are freed first, and copies left behind do not undo that: the
+    # notice never reads them once the session holds no brief.
+    free_session_copies "$kept" "$1" || true
     ;;
   held)
     [ "$#" -eq 1 ] || usage
@@ -152,7 +163,7 @@ case "$command" in
     ;;
   done)
     [ "$#" -eq 1 ] || usage
-    run_organizer_action done_action "$plans" "$root" "$marks" "$1"
+    run_organizer_action done_action "$plans" "$root" "$marks" "$kept" "$1"
     ;;
   wait)
     [ "$#" -eq 2 ] || usage
@@ -182,6 +193,10 @@ case "$command" in
   setting)
     [ "$#" -eq 1 ] || usage
     run_organizer_action setting_action "$root" "$1"
+    ;;
+  changed)
+    [ "$#" -eq 1 ] || usage
+    tell_changed_briefs "$plans" "$marks" "$kept" "$1"
     ;;
   *)
     usage

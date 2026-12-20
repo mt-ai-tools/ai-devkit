@@ -33,5 +33,13 @@ message of the session's own, which follows the commit's subject.
 A new draft's summary and text come from a file the command names. The
 command reads nothing from its standard input.
 
+Each turn, a session holding a brief is told which briefs and drafts its
+taken briefs name changed since its last turn, and where: by numbered
+decision, numbered step, or section heading, never by their text. A brief
+names another by its after list, or by the name as a whole word anywhere in
+its text. The first turn keeps a copy of each, under the session's id in the
+working folder, and says nothing. The copies go with the session's marks.
+The notice takes no lock and never holds a turn.
+
 Needs a working folder of its own on this machine, and nothing but
 `bash`, `awk`, `jq`, `git` and `flock`.

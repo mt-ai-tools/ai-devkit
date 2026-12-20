@@ -14,6 +14,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/marks.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/draft.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/done.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/kept.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/wait.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/commits.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/words.sh"
@@ -84,11 +85,17 @@ draft_action() {
 # Finish a brief, in two commits: first its last text, where it holds changes,
 # so its removal never loses that text from history; then its removal with
 # every waiter it rewrote. Where the first commit fails, the brief is not
-# finished.
+# finished. The session that held it lets its kept copies go, where this was
+# its last brief.
 done_action() {
-  local plans="$1" root="$2" marks="$3" brief="$4" subject changed path name
+  local plans="$1" root="$2" marks="$3" kept="$4" brief="$5" subject changed path name values holder
   local -a names=("$brief")
   refuse_unknown_brief "$plans" "$brief" || return 1
+  holder=""
+  if [ -f "$marks/$brief" ]; then
+    values="$(read_mark "$marks/$brief")"
+    IFS="$HEADER_US" read -r holder _ <<<"$values"
+  fi
   subject="$(commit_done_text_subject "$brief")"
   if ! commit_brief_names "$plans" "$root" "$subject" "$brief"; then
     refuse_done_uncommitted_note "$brief" >&2
@@ -96,6 +103,12 @@ done_action() {
   fi
   changed="$(finish_brief "$plans" "$marks" "$brief")"
   printf '%s\n' "$changed"
+  # Copies left behind do not undo a finish: the notice never reads them once
+  # the session holds no brief. A holder that cannot be read has no copies to
+  # name.
+  if is_session_id "$holder"; then
+    free_unheld_session_copies "$marks" "$kept" "$holder" || true
+  fi
   while IFS= read -r path; do
     name="$(basename "$path" .md)"
     [ "$name" = "$brief" ] || names+=("$name")

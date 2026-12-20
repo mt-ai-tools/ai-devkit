@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # A brief's steps: its `## Steps` section, read from its file, and which of its
 # steps carry a built mark. Sourced, never executed.
+. "$(dirname "${BASH_SOURCE[0]}")/sections.sh"
 
 # --- Transforms.
 
@@ -8,10 +9,8 @@
 # the text of its Steps section as read_steps_section hands it: the number as
 # the step writes it before its full stop, and built 1 or 0.
 #
-# A step is a line that opens, unindented, with a number and a full stop; a
-# letter or more may follow the number (`8b.`), as a step split after it was
-# written is numbered. A list nested in a step is the step's parts, never
-# steps of their own.
+# A step is a numbered item, as a brief's sections read one. A list nested in
+# a step is the step's parts, never steps of their own.
 #
 # A step is built where its own text has a sentence opening with `Built` and a
 # date (`Built 2026-11-28 (...)`, `Built (2026-11-08; ...)`). Its own text
@@ -22,20 +21,20 @@
 # "Built in pieces, in order." opens with the word too and says nothing is
 # built yet.
 derive_step_marks() {
-  awk '
+  awk -v item="$BRIEF_ITEM_PATTERN" '
     function finish() {
       if (!open) return
       built = own ~ /(^|\n|[.!?:][*)]*[ \t\n]+)Built[ \t\n]+[(]?[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/
       printf "%s %d\n", number, built
       open = 0
     }
-    /^[0-9]+[a-z0-9]*\.([ \t]|$)/ {
+    $0 ~ item {
       finish()
       open = 1
       nested = 0
       number = substr($0, 1, index($0, ".") - 1)
-      own = $0
-      sub(/^[0-9]+[a-z0-9]*\.[ \t]*/, "", own)
+      own = substr($0, index($0, ".") + 1)
+      sub(/^[ \t]*/, "", own)
       next
     }
     !open { next }
@@ -94,9 +93,9 @@ derive_step_built() {
 # none. A file that cannot be read is refused with a non-zero status, never
 # read as a brief with no steps.
 read_steps_section() {
-  awk '
-    /^## Steps[ \t]*$/ { inside = 1; next }
-    inside && /^##?[ \t]/ { exit }
+  awk -v steps="^## ${BRIEF_STEPS_HEADING}[ \t]*$" -v heading="$BRIEF_HEADING_PATTERN" '
+    $0 ~ steps { inside = 1; next }
+    inside && $0 ~ heading { exit }
     inside
   ' "$1"
 }

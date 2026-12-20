@@ -81,7 +81,7 @@ problem_marks_unreadable_note() {
 # --- Refusals: the operation stops and changes nothing.
 
 refuse_usage_note() {
-  printf 'Usage: list | check | drafts [<level>] | draft <level> <name> <session> <file> (the file holds the summary on its first line, then the text, opening with its "# " title line; nothing is read from stdin) | take <brief> <session> | free <session> | held <session> | taken [<path>...] | left <session> | free-brief <brief> | done <brief> | wait <brief> <on> | waits <brief> | built <brief> <step> | rewrite <brief> <message> | save <message> <brief>... | convention <message> <name>... (a file of the conventions folder, named without its .md) | setting <message> (each message one line)\n'
+  printf 'Usage: list | check | drafts [<level>] | draft <level> <name> <session> <file> (the file holds the summary on its first line, then the text, opening with its "# " title line; nothing is read from stdin) | take <brief> <session> | free <session> | held <session> | taken [<path>...] | left <session> | free-brief <brief> | done <brief> | wait <brief> <on> | waits <brief> | built <brief> <step> | rewrite <brief> <message> | save <message> <brief>... | convention <message> <name>... (a file of the conventions folder, named without its .md) | setting <message> (each message one line) | changed <session>\n'
 }
 
 refuse_wait_self_note() {
@@ -428,6 +428,68 @@ turn_held_note() {
 
 turn_unknown_note() {
   printf 'The organizer could not tell which brief this session holds, if any.\n'
+}
+
+# --- The change notice, said in the turn reminder after the lines above. A
+# line names a brief and where it changed, never a word of its text. The
+# words are the operator's; they say "read" where the kit knows only what the
+# last turn compared.
+
+turn_changed_note() {
+  # shellcheck disable=SC2016 # The backticks are Markdown for the session, not a command.
+  printf '`%s` changed since you last read it: %s.\n' "$1" "$2"
+}
+
+turn_gone_note() {
+  # shellcheck disable=SC2016 # The backticks are Markdown for the session, not a command.
+  printf '`%s` is gone since you last read it: finished, or removed.\n' "$1"
+}
+
+turn_changes_unknown_note() {
+  printf 'The organizer could not tell whether a brief that this session'\''s brief names changed since the last turn.\n'
+}
+
+# Where a brief changed, one part each, and the parts joined into one list.
+notice_header_words() { printf 'its header'; }
+notice_heading_words() { printf 'the "%s" section' "$1"; }
+notice_decision_words() { printf 'decision %s' "$1"; }
+notice_step_words() { printf 'step %s' "$1"; }
+
+notice_places_words() {
+  local joined="$1" part
+  shift
+  for part in "$@"; do
+    joined+=", $part"
+  done
+  printf '%s' "$joined"
+}
+
+# Each goes to stderr, and the turn reminder says the could-not-tell line.
+
+refuse_kept_unreadable_note() {
+  printf 'The kept copies folder %s cannot be read, so which briefs changed cannot be told.\n' "$1"
+}
+
+refuse_kept_unwritable_note() {
+  printf 'The kept copies folder %s cannot be written, so which briefs changed cannot be told.\n' "$1"
+}
+
+refuse_notice_name_twice_note() {
+  printf '%s stands in more than one place in the briefs folder, so whether it changed cannot be told.\n' "$1"
+}
+
+refuse_notice_held_unreadable_note() {
+  printf 'A brief that session %s holds cannot be read, so which briefs it names cannot be told.\n' "$1"
+}
+
+refuse_notice_unreadable_note() {
+  printf '%s: its file or its kept copy cannot be read, so whether it changed cannot be told.\n' "$1"
+}
+
+# Said where a session's marks were freed and its copies were not; the copies
+# are never compared once the session holds no brief.
+refuse_kept_left_note() {
+  printf 'The kept copies %s could not be removed; they can be deleted by hand.\n' "$1"
 }
 
 # --- The session-end hook. Each goes to stderr; nothing a session end prints

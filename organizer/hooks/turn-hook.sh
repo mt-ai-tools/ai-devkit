@@ -2,7 +2,9 @@
 # Claude Code UserPromptSubmit hook — the thin orchestrator for the turn
 # reminder: while a session holds a brief, every turn carries one line per
 # brief saying which, how long ago it was taken, and that it is finished with
-# the organizer's done. A session holding none gets nothing.
+# the organizer's done. After them comes the organizer's change notice: one
+# line for each brief that the taken briefs name and that changed since the
+# last turn. A session holding none gets nothing.
 #
 # Why every turn: a long session's summary may lose which brief it is working
 # on, and a line repeated each turn rests on no memory at all.
@@ -14,9 +16,11 @@
 #
 # Never blocks a turn. Where the session or its marks cannot be read, or any
 # part here fails, the turn gets one line saying the organizer could not tell,
-# and goes on: a reminder that fails must not stop the operator's work. The
-# rules' injector, on the same event, does the opposite and refuses a turn its
-# rules did not reach — the rules are the point of a turn, a reminder is not.
+# and goes on: a reminder that fails must not stop the operator's work. Where
+# only the notice fails, its own such line follows the reminder and whatever
+# the notice said before it failed. The rules' injector, on the same event,
+# does the opposite and refuses a turn its rules did not reach — the rules are
+# the point of a turn, a reminder is not.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -61,4 +65,14 @@ while IFS=$'\t' read -r brief age; do
   [ -n "$brief" ] || continue
   reminder+="$(turn_held_note "$brief" "$age")"$'\n'
 done <<<"$held"
+
+# Asked only of a session that holds a brief, since the notice tells such a
+# session alone.
+if [ -n "$reminder" ]; then
+  if notice="$("$organizer" changed "$session")"; then
+    reminder+="${notice:+$notice$'\n'}"
+  else
+    reminder+="${notice:+$notice$'\n'}$(turn_changes_unknown_note)"$'\n'
+  fi
+fi
 printf '%s' "$reminder"
