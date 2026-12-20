@@ -9,6 +9,9 @@ description: Who decides each kind of choice and fix, and what the operator sees
 | A name inside the code, the shape of a test, how a step is built            | Silent              |
 | An approach, a data shape, where code sits inside a module                  | Told                |
 | The order of steps                                                          | Told                |
+| A choice that a convention, a rule or a shape settles                       | Told                |
+| A choice this table does not give to the operator, where every like place in the code makes it one way and the work finds nothing wrong with that way; a README or a comment alone settles nothing | Told |
+| A choice this table does not give to the operator, with only one option that anyone would pick | Told |
 | New work: written down for later, or built now                              | Operator            |
 | Whether a draft is built as small work or proposed as a brief               | Told                |
 | A Told choice the agent is unsure of                                        | Advisor             |
@@ -61,7 +64,8 @@ description: Who decides each kind of choice and fix, and what the operator sees
 | Operator | The operator, asked by the session (s2-route.md); no agent, even when the answer looks obvious                         | The question           |
 
 A decision is laid out as: the question, the options, the one chosen,
-why, and what could go wrong.
+why, and what could go wrong. A choice that written text or the code
+settles names where it is settled.
 
 A subagent never starts an advisor or asks the operator; it lists
 the choice in its report.

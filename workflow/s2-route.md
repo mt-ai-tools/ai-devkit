@@ -35,6 +35,8 @@ Do:
   only this message.
 - Each question carries a number (Q1, Q2) to answer by. A message that
   leaves a question open ends with it, whole.
+- Each question carries one line: what the session searched, and why
+  none of it settles the question.
 - A change to written text shows its current words beside the
   proposed, item by item; an approval covers only what was shown.
 - A list shown again after the operator's answers keeps its order. An
@@ -50,8 +52,11 @@ Do:
 Don't:
 - Don't ask the operator about a choice decisions.md leaves to the
   agents.
-- Don't ask about a case a settled answer already covers. Apply that
-  answer to every case it covers, and lay the results out as done.
+- Don't ask about a case that an answer written in the work's brief or
+  draft already covers, at any stage: the brief, its approval or its
+  build. Apply that answer to every case it covers, and lay the
+  results out as done. Only a fact that the answer did not know opens
+  the case again, and the question says that fact first.
 - An option that would be the operator's makes the choice theirs only
   when the session picks that option.
 - Don't carry on into a brief's first step: approving a brief waits
