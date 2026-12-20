@@ -1,17 +1,18 @@
 ---
 enforce: [before-acting, before-finishing]
 work: [write, report, talk, commit]
-summary: Write prose in Simplified Technical English: who acts, plain verbs, one name per thing, every word carrying information.
+summary: Write prose in every language by the writing rules of Simplified Technical English: who acts, plain verbs, one name per thing, every word carrying information.
 ---
 
-# Simplified English
+# Simplified writing
 
-Prose follows the writing rules of Simplified Technical English
-(ASD-STE100). Its approved-word list does not apply.
+Prose in every language follows the writing rules of Simplified
+Technical English (ASD-STE100), carried over to that language. Its
+approved-word list does not apply.
 
 - Each sentence says who does the action.
-- A verb is one plain word. No two-word verbs, idioms or figures of
-  speech.
+- A verb says the action plainly and literally. No idioms or figures
+  of speech.
 - A verb carries the action, never a noun made from a verb.
 - One word has one meaning, and one thing has one name.
 - Prose about code calls a thing by its plain kind — a button, a dialog, a
@@ -22,10 +23,11 @@ Prose follows the writing rules of Simplified Technical English
 - Leave out only words the reader can fill in. Keep every word that
   says who acts, on what, and which one.
 - A pronoun names a thing again where only one thing can be meant.
-- A short possessive beats an "of" chain: the verifier's budget, not
-  the budget of the verifier.
-- No more than three nouns stand in a row. A longer chain takes a
-  preposition.
+- The shortest clear way the language has to say whose a thing is
+  beats a chain of linking words: the verifier's budget, not the
+  budget of the verifier.
+- No more than three nouns stand in a row or join in one compound
+  word. A longer chain takes a linking word.
 - One sentence says one thing.
 - A sentence aims at 20 words at most. A longer sentence is split in
   two, unless the split makes it harder to read.
