@@ -35,6 +35,7 @@ description: Who decides each kind of choice and fix, and what the operator sees
 | Rewriting a sentence that names a block's user, to say what the block is                                | Told     |
 | A block that truly depends on its user                                                                  | Operator |
 | Rewording a name from the code out of prose                                                             | Told     |
+| Rewriting prose that breaks a shape, every fact kept                                                    | Told     |
 | A sentence with nothing left once the name is gone                                                      | Told     |
 | Writing or reshaping a README from what the code shows                                                  | Told     |
 | Adding a test for behaviour a finding names                                                             | Told     |

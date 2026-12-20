@@ -10,6 +10,11 @@ Prose in every language follows the writing rules of Simplified
 Technical English (ASD-STE100), carried over to that language. Its
 approved-word list does not apply.
 
+A sentence builds in reading order: who acts, then the action, then what
+it acts on, then the details. Each new word adds to what the reader
+already holds. No sentence opens with a phrase that the reader must keep
+open until a later word explains it.
+
 - Each sentence says who does the action.
 - A verb says the action plainly and literally. No idioms or figures
   of speech.
@@ -20,8 +25,9 @@ approved-word list does not apply.
   identifier.
 - Every word carries information. Padding goes, and so does what an
   earlier sentence already says.
-- Leave out only words the reader can fill in. Keep every word that
-  says who acts, on what, and which one.
+- Keep every word that says who acts, on what, and which one. A reader
+  whose first language is another reads the sentence once and
+  understands it.
 - A pronoun names a thing again where only one thing can be meant.
 - The shortest clear way the language has to say whose a thing is
   beats a chain of linking words: the verifier's budget, not the
@@ -36,9 +42,10 @@ approved-word list does not apply.
 - Rewording keeps every condition, cause, time relation and figure:
   "while it was stopping" never becomes "stopped".
 - Steps whose order matters are numbered.
-- This binds new and changed prose only. Old prose changes only where a
-  judge checks each block: a rewrite can drop a reason, and nobody
-  notices until the code breaks.
+- Old prose that breaks these lines is a finding. Its rewrite keeps
+  every condition, cause, time relation and figure, and a second reader
+  checks the old block beside the new one: a rewrite can drop a reason,
+  and nobody notices until the code breaks.
 
 Layout serves a reader who takes the text in at a glance:
 
