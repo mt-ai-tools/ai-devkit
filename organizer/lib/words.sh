@@ -81,7 +81,7 @@ problem_marks_unreadable_note() {
 # --- Refusals: the operation stops and changes nothing.
 
 refuse_usage_note() {
-  printf 'Usage: list | check | drafts [<level>] | draft <level> <name> <session> (the summary on the first line of stdin, then the text, opening with its "# " title line) | take <brief> <session> | free <session> | held <session> | taken [<path>...] | left <session> | free-brief <brief> | done <brief> | wait <brief> <on> | waits <brief>\n'
+  printf 'Usage: list | check | drafts [<level>] | draft <level> <name> <session> <file> (the file holds the summary on its first line, then the text, opening with its "# " title line; nothing is read from stdin) | take <brief> <session> | free <session> | held <session> | taken [<path>...] | left <session> | free-brief <brief> | done <brief> | wait <brief> <on> | waits <brief>\n'
 }
 
 refuse_wait_self_note() {
@@ -222,6 +222,14 @@ refuse_draft_name_taken_note() {
 
 refuse_draft_name_in_no_level_note() {
   printf 'A file named %s already lies directly in the briefs folder, so no draft was written.\n' "$1"
+}
+
+refuse_draft_no_file_note() {
+  printf 'There is no file %s to read the draft from, so no draft was written.\n' "$1"
+}
+
+refuse_draft_unreadable_file_note() {
+  printf 'The file %s is not a plain file that can be read, so no draft was written.\n' "$1"
 }
 
 refuse_draft_no_summary_note() {

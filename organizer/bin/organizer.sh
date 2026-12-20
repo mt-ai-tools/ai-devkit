@@ -7,12 +7,12 @@
 #                             and how many drafts each draft level holds
 #   check                     the check's problems alone
 #   drafts [<level>]          every draft, or one level's, one line each
-#   draft <level> <name> <session>
+#   draft <level> <name> <session> <file>
 #                             write a new draft into a level, written by a
 #                             session, and commit it, printing the path it
-#                             wrote; stdin hands in the summary on its first
-#                             line, then the draft's text, opening with its
-#                             "# " title line
+#                             wrote; the file hands in the summary on its
+#                             first line, then the draft's text, opening with
+#                             its "# " title line
 #   take <brief> <session>    mark a ready brief, or a draft, taken by a
 #                             session, and commit the brief where it changed
 #   free <session>            free every brief a session holds
@@ -106,8 +106,10 @@ case "$command" in
     list_drafts "$plans" "$root" "$marks" "$@"
     ;;
   draft)
-    [ "$#" -eq 3 ] || usage
-    run_organizer_action draft_action "$plans" "$root" "$1" "$2" "$3"
+    [ "$#" -eq 4 ] || usage
+    # The standard input is shut off, so a file named /dev/stdin hands in
+    # nothing: the draft's text comes from a file, never from a pipe.
+    run_organizer_action draft_action "$plans" "$root" "$1" "$2" "$3" "$4" </dev/null
     ;;
   take)
     [ "$#" -eq 2 ] || usage

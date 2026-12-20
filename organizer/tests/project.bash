@@ -35,6 +35,7 @@ setup_project() {
   . "$lib/words.sh"
   plans="$project/aidk-plans"
   marks="$project/aidk-organizer/taken"
+  input="$top/input.md"
   mkdir -p "$plans"/{p1-critical,p2-required,p3-conditional,p4-optional,p5-delayed} "$top/elsewhere"
   cd "$top/elsewhere" || return
   # The organizer asks the clock through `date` alone, so a `date` of the
@@ -72,6 +73,12 @@ draft() {
   mkdir -p "$plans/$1"
   printf -- '---\nsummary: %s\ndraft: true\n%s---\n\n# %s\n\nThe item.\n' \
     "$3" "$writer" "$2" >"$plans/$1/$2.md"
+}
+
+# The file a new draft's summary and text are handed in by, holding the text
+# given and a line end; the draft command is given its path, $input.
+hand_in() {
+  printf '%s\n' "$1" >"$input"
 }
 
 # A mark: brief, session, since.

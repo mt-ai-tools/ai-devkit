@@ -5,10 +5,14 @@
 # before any path is built from them, as taking and finishing judge theirs.
 # Sourced, never executed.
 #
-# What is handed in, on stdin: the summary on the first line, then the
-# draft's text as it is to stand below the header, opening with its `# `
-# title line. The title is handed in rather than made from the name: a name
-# is a few hyphenated words, and a title says what the item is.
+# What is handed in, in a file the caller names: the summary on the first
+# line, then the draft's text as it is to stand below the header, opening
+# with its `# ` title line. The title is handed in rather than made from the
+# name: a name is a few hyphenated words, and a title says what the item is.
+#
+# Never on stdin: the organizer's command runs outside a session's sandbox
+# only where it stands alone in its call, so a text handed in through a pipe
+# or a here-document would run it inside, where it cannot reach its project.
 #
 # It writes one file and stops there: it prints the path it wrote, and the
 # organizer's action commits it, as it commits a finished brief.
@@ -63,24 +67,38 @@ format_draft() {
   printf -- '---\nsummary: %s\n%s: %s\n%s: %s\n---\n\n%s\n' "$1" "$DRAFT_FIELD" "$DRAFT_VALUE" "$WRITER_FIELD" "$2" "$3"
 }
 
+# --- Reads.
+
+# What the file named hands in. Refused in words where nothing stands at the
+# path, or where what stands is no plain file or cannot be read. A pipe or a
+# device is refused before it is opened: a pipe would hold the organizer's
+# lock while it waits for a writer.
+read_draft_input() {
+  [ -e "$1" ] || { refuse_draft_no_file_note "$1" >&2; return 1; }
+  if [ ! -f "$1" ] || ! cat -- "$1" 2>/dev/null; then
+    refuse_draft_unreadable_file_note "$1" >&2
+    return 1
+  fi
+}
+
 # --- Writes.
 
-# Write a new draft by that name into that level, from what stdin hands in,
-# written by that session, and print the path written.
+# Write a new draft by that name into that level, from what the file named
+# hands in, written by that session, and print the path written.
 #
 # Refused, writing nothing, where the level is none of the kit's, the name
 # is no brief's name, the session is no session id, the level folder is
 # missing, the name already stands in any level or directly in the briefs
-# folder, or what was handed in has no summary the header can hold or no
-# title. The level and the name are judged first, before any path is built
-# from them, so a value such as `../x` never reaches the filesystem; stdin
-# is read only once they and the session are judged, so a refusal of any
-# never waits on it. A missing level folder is refused, never made: the
+# folder, the file is missing or cannot be read, or what it hands in has no
+# summary the header can hold or no title. The level and the name are judged
+# first, before any path is built from them, so a value such as `../x` never
+# reaches the filesystem; the file is read only once they and the session
+# are judged. A missing level folder is refused, never made: the
 # levels are made by hand, and one made here from a typo would be a folder
 # the check then shows as no level. A name standing elsewhere is refused,
 # since by-name operations could not tell two files apart.
 write_draft() {
-  local plans="$1" level="$2" name="$3" session="$4" meanings levels input summary text file content
+  local plans="$1" level="$2" name="$3" session="$4" handed="$5" meanings levels input summary text file content
   if ! is_level_name "$level"; then
     meanings="$(format_level_meanings)"
     refuse_bad_level_note "$level" "$meanings" >&2
@@ -94,7 +112,7 @@ write_draft() {
   file="$(brief_path "$plans" "" "$name")"
   [ ! -e "$file" ] && [ ! -L "$file" ] || { refuse_draft_name_in_no_level_note "$name" >&2; return 1; }
 
-  input="$(cat)"
+  input="$(read_draft_input "$handed")" || return 1
   summary="$(derive_draft_summary "$input")"
   text="$(derive_draft_text "$input")"
   [ -n "$summary" ] || { refuse_draft_no_summary_note >&2; return 1; }

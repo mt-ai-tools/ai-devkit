@@ -72,7 +72,8 @@ subject() {
 }
 
 @test "a draft is written and committed as a new file" {
-  run --separate-stderr organizer draft p4-optional new-item session-1 <<<$'Something broke.\n# Something broke today\n\nThe item.'
+  hand_in $'Something broke.\n# Something broke today\n\nThe item.'
+  run --separate-stderr organizer draft p4-optional new-item session-1 "$input"
   [ "$status" -eq 0 ]
   [ "$output" = "$plans/p4-optional/new-item.md" ]
   changes="$(committed_changes)"

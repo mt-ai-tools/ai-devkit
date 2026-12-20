@@ -21,5 +21,8 @@ that lies outside the project's repository, is written and not
 committed. The reading commands and the frees take no lock and commit
 nothing.
 
+A new draft's summary and text come from a file the command names. The
+command reads nothing from its standard input.
+
 Needs a working folder of its own on this machine, and nothing but
 `bash`, `awk`, `jq`, `git` and `flock`.

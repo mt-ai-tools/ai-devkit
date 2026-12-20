@@ -73,10 +73,10 @@ wait_action() {
   commit_brief_names "$plans" "$root" "$subject" "$brief"
 }
 
-# Write a new draft, from what stdin hands in, then commit it.
+# Write a new draft, from what the file named hands in, then commit it.
 draft_action() {
-  local plans="$1" root="$2" level="$3" name="$4" session="$5" subject
-  write_draft "$plans" "$level" "$name" "$session"
+  local plans="$1" root="$2" level="$3" name="$4" session="$5" handed="$6" subject
+  write_draft "$plans" "$level" "$name" "$session" "$handed"
   subject="$(commit_draft_subject "$name")"
   commit_brief_names "$plans" "$root" "$subject" "$name"
 }

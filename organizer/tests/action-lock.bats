@@ -146,7 +146,8 @@ project_state() {
   actual="$(project_state)"
   [ "$actual" = "$before" ]
 
-  run --separate-stderr organizer draft p4-optional new-item session-1 <<<$'Something broke.\n# Something broke today'
+  hand_in $'Something broke.\n# Something broke today'
+  run --separate-stderr organizer draft p4-optional new-item session-1 "$input"
   [ "$status" -eq 1 ]
   [ "$stderr" = "$refused" ]
   actual="$(project_state)"
