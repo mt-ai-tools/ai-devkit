@@ -25,5 +25,5 @@ needs as arguments. The finding of the repository the kit lies in, and
 the clearing of the git variables a caller hands down, are the kit's
 shared library's, not this part's.
 
-Needs nothing but `bash` and `git`, and, to see whether a process works
-inside a copy, Linux's process table and GNU `find`.
+Needs nothing but `bash`, `git` and `flock`, and, to see whether a process
+works inside a copy, Linux's process table and GNU `find`.

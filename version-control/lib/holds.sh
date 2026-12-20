@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Holds: who holds which of a caller's named things, since when, taken in one
-# step. Expects the hold text library sourced.
+# step. Expects the hold text library and the kit's lock runner sourced.
 #
 # A hold is a symbolic link in the holds folder the caller names, named for
 # the thing held, whose target is the hold's text. Making a link is one step
@@ -12,16 +12,13 @@
 # leaves one nothing can age.
 #
 # Changing a hold that stands, by a take-back or a removal, is a read and a
-# write, so it runs under a lock of that hold's own, a folder in the locks
-# folder the caller names. The caller makes both folders.
-
-# A lock is held for a moment only, so one older than this was left by a
-# process killed inside that moment, and is cleared.
-HOLDS_LOCK_LEFTOVER_MINUTES=1
-
-# How long a removal waits before it asks again for a lock another holds: a
-# lock is held for a moment only.
-HOLDS_LOCK_RETRY_SECONDS=0.05
+# write, so it runs under the lock runner's lock named for the thing held, in
+# the locks folder the caller names. That lock is the kernel's: it is given up
+# when its holder ends, however it ends, so a process killed between the read
+# and the write leaves nothing behind for the next taker to clear. A lock
+# folder made with mkdir was passed over for that reason: a kill left it
+# standing, and two takers clearing it at the same instant could both get
+# through. The caller makes the holds folder.
 
 # The clock's reading a hold's text carries: "<epoch seconds> <utc time>",
 # from one reading, so the two never disagree. Both fields come from the clock
@@ -55,46 +52,37 @@ make_hold() {
   ln -sn -- "$3" "$link" 2>/dev/null
 }
 
-# Takes the hold's lock, given the locks folder and the thing's name. Status 1
-# where another holds it, 2 where it cannot be made at all.
-#
-# Two processes clearing the same leftover at the same instant could both get
-# through, a race that needs a kill first. A lock find cannot read, most often
-# one that is not there, is no leftover.
-lock_hold() {
-  local lock leftover
-  lock="$(to_hold_path "$1" "$2")" || return 2
-  leftover="$(find "$lock" -maxdepth 0 -mmin "+$HOLDS_LOCK_LEFTOVER_MINUTES" 2>/dev/null)" || leftover=""
-  if [ -n "$leftover" ]; then
-    rmdir -- "$lock" 2>/dev/null || true
-  fi
-  mkdir -- "$lock" 2>/dev/null && return 0
-  [ -d "$lock" ] && return 1
-  return 2
+# Puts the fresh text in place of the hold, where its text is still the one
+# given. Status 1 where it is not. Run under the hold's lock only.
+replace_standing_hold() {
+  local holds="$1" name="$2" standing="$3" fresh="$4" link current
+  current="$(read_hold "$holds" "$name")" || current=""
+  [ "$current" = "$standing" ] || return 1
+  link="$(to_hold_path "$holds" "$name")"
+  rm -f -- "$link"
+  make_hold "$holds" "$name" "$fresh"
 }
 
-unlock_hold() {
-  rmdir -- "$1/$2"
+# Removes the hold where its text is still the one given. Run under the hold's
+# lock only.
+remove_standing_hold() {
+  local holds="$1" name="$2" given="$3" link current
+  current="$(read_hold "$holds" "$name")" || current=""
+  [ "$current" = "$given" ] || return 0
+  link="$(to_hold_path "$holds" "$name")"
+  rm -f -- "$link"
 }
 
 # Takes the hold back for the fresh text, where its text is still the one
-# given. Status 1 where another taker got there first, or the hold is no
-# longer the one given. Under the lock, two takers that judged the same hold
-# free to take never both win: without it, the second would remove the hold
-# the first had just made, and both would work on one thing.
+# given. Status 1 where another taker got there first, the hold is no longer
+# the one given, or its lock was refused. Under the lock, two takers that
+# judged the same hold free to take never both win: without it, the second
+# would remove the hold the first had just made, and both would work on one
+# thing.
 take_back_hold() {
-  local holds="$1" locks="$2" name="$3" standing="$4" fresh="$5" link current taken=1
-  lock_hold "$locks" "$name" || return 1
-  current="$(read_hold "$holds" "$name")" || current=""
-  if [ "$current" = "$standing" ]; then
-    link="$(to_hold_path "$holds" "$name")"
-    rm -f -- "$link"
-    if make_hold "$holds" "$name" "$fresh"; then
-      taken=0
-    fi
-  fi
-  unlock_hold "$locks" "$name"
-  return "$taken"
+  local holds="$1" locks="$2" name="$3" standing="$4" fresh="$5"
+  is_hold_name "$name" || return 1
+  run_under_lock "$locks" "$name" replace_standing_hold "$holds" "$name" "$standing" "$fresh" || return 1
 }
 
 # Holds one of the things named for the text given, and prints its name: a
@@ -124,20 +112,10 @@ hold_one_of() {
 # Removes the hold where its text is still the one given: a hold taken back
 # and made anew by another is theirs, and is left standing. It waits for a
 # lock another holds, as that one may be taking the hold back. Status 0 where
-# the hold given stands no more; 1 where its lock cannot be made.
+# the hold given stands no more; 1 where its name is no hold name or its lock
+# was refused.
 remove_hold() {
-  local holds="$1" locks="$2" name="$3" given="$4" link current lock_status
-  while true; do
-    lock_status=0
-    lock_hold "$locks" "$name" || lock_status=$?
-    [ "$lock_status" -ne 1 ] && break
-    sleep "$HOLDS_LOCK_RETRY_SECONDS"
-  done
-  [ "$lock_status" -eq 0 ] || return 1
-  current="$(read_hold "$holds" "$name")" || current=""
-  if [ "$current" = "$given" ]; then
-    link="$(to_hold_path "$holds" "$name")"
-    rm -f -- "$link"
-  fi
-  unlock_hold "$locks" "$name"
+  local holds="$1" locks="$2" name="$3" given="$4"
+  is_hold_name "$name" || return 1
+  run_under_lock "$locks" "$name" remove_standing_hold "$holds" "$name" "$given" || return 1
 }

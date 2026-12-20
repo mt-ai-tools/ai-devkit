@@ -8,12 +8,68 @@ bats_require_minimum_version 1.5.0
 setup() {
   part="$BATS_TEST_DIRNAME/.."
   . "$part/lib/hold-text.sh"
+  . "$part/../lib/runners/lock.sh"
   . "$part/lib/holds.sh"
   holds="$BATS_TEST_TMPDIR/holds"
   locks="$BATS_TEST_TMPDIR/locks"
   gate="$BATS_TEST_TMPDIR/gate"
   mkdir -p "$holds" "$locks" "$gate"
   clock="1700000000 2023-11-14T22:13:20Z"
+}
+
+# A holder of a hold's lock that a failed test left waiting is let go, so the
+# suite ends; a locks folder a test made unwritable is made writable again, so
+# the suite can clear it.
+teardown() {
+  touch "$BATS_TEST_TMPDIR/let-go"
+  chmod u+w "$locks"
+  wait
+}
+
+# What another process runs under the lock of the hold named one: it waits
+# until let_go, then, where a text is given, takes the hold s1 back for it, as
+# a take-back in progress does: only where the hold is still s1's.
+holds_the_lock_until_let_go() {
+  local held
+  touch "$BATS_TEST_TMPDIR/holding"
+  until [ -e "$BATS_TEST_TMPDIR/let-go" ]; do sleep 0.01; done
+  [ -n "$1" ] || return 0
+  held="$(read_hold "$holds" one)" || return 0
+  [ "$held" = "s1 $clock" ] || return 0
+  rm "$holds/one"
+  make_hold "$holds" one "$1"
+}
+
+# Runs the above in another process, under the lock of the hold named one.
+hold_the_lock_of_one() {
+  run_under_lock "$locks" one holds_the_lock_until_let_go "$1" &
+}
+
+# Waits until the other process holds the lock; status 1 after about ten
+# seconds, so a holder that never took it fails the test rather than hanging it.
+until_holding() {
+  local tries=0
+  until [ -e "$BATS_TEST_TMPDIR/holding" ]; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 1000 ] || return 1
+    sleep 0.01
+  done
+}
+
+let_go() {
+  touch "$BATS_TEST_TMPDIR/let-go"
+}
+
+# Runs the command given in the background; its status lands in the file
+# named.
+in_background() {
+  local status_file="$1"
+  shift
+  (
+    status=0
+    "$@" || status=$?
+    printf '%s\n' "$status" >"$status_file"
+  ) &
 }
 
 # A rule that lets every standing hold go, and one that lets none go.
@@ -262,23 +318,18 @@ winners() {
   [ "$held" = "s3 $clock" ]
 }
 
-@test "a take-back while another holds the hold's lock fails, and the hold stands" {
+@test "a take-back started while another process holds the lock and makes the hold anew under it fails once the lock is free, and the other's hold stands" {
   make_hold "$holds" one "s1 $clock"
-  mkdir "$locks/one"
-  run take_back_hold "$holds" "$locks" one "s1 $clock" "s2 $clock"
-  [ "$status" -eq 1 ]
+  hold_the_lock_of_one "s3 $clock"
+  until_holding
+  in_background "$BATS_TEST_TMPDIR/taken" take_back_hold "$holds" "$locks" one "s1 $clock" "s2 $clock"
+  sleep 0.3
+  let_go
+  wait
+  taken="$(cat "$BATS_TEST_TMPDIR/taken")"
+  [ "$taken" -eq 1 ]
   held="$(read_hold "$holds" one)"
-  [ "$held" = "s1 $clock" ]
-}
-
-@test "a lock left by a process killed long ago is cleared, and the take-back goes on" {
-  make_hold "$holds" one "s1 $clock"
-  mkdir "$locks/one"
-  touch -t 200001010000 "$locks/one"
-  take_back_hold "$holds" "$locks" one "s1 $clock" "s2 $clock"
-  held="$(read_hold "$holds" one)"
-  [ "$held" = "s2 $clock" ]
-  [ ! -e "$locks/one" ]
+  [ "$held" = "s3 $clock" ]
 }
 
 @test "takers at once taking back one standing hold: one wins, and the hold is the winner's" {
@@ -301,7 +352,6 @@ winners() {
   remove_hold "$holds" "$locks" one "s1 $clock"
   run read_hold "$holds" one
   [ "$status" -eq 1 ]
-  [ ! -e "$locks/one" ]
 }
 
 @test "a hold taken back by another is left standing by the removal of the old one" {
@@ -317,24 +367,41 @@ winners() {
   [ "$status" -eq 1 ]
 }
 
-@test "a removal waits while a take-back holds the lock, then leaves the hold the take-back made" {
+@test "a removal started while a take-back holds the lock leaves the hold the take-back made once the lock is free" {
   make_hold "$holds" one "s1 $clock"
-  mkdir "$locks/one"
-  remove_hold "$holds" "$locks" one "s1 $clock" &
-  remover=$!
+  hold_the_lock_of_one "s2 $clock"
+  until_holding
+  in_background "$BATS_TEST_TMPDIR/removed" remove_hold "$holds" "$locks" one "s1 $clock"
   sleep 0.3
-  # The take-back in progress: its old hold goes, its own takes the place.
-  rm "$holds/one"
-  make_hold "$holds" one "s2 $clock"
-  rmdir "$locks/one"
-  wait "$remover"
+  let_go
+  wait
+  removed="$(cat "$BATS_TEST_TMPDIR/removed")"
+  [ "$removed" -eq 0 ]
   held="$(read_hold "$holds" one)"
   [ "$held" = "s2 $clock" ]
 }
 
-@test "a removal whose lock cannot be made fails, and the hold stands" {
+# --- Refused locks.
+
+@test "a take-back and a removal, each with the lock held past the limit, fail, and the hold stands" {
   make_hold "$holds" one "s1 $clock"
-  run remove_hold "$holds" "$BATS_TEST_TMPDIR/no-locks" one "s1 $clock"
+  hold_the_lock_of_one ""
+  until_holding
+  LOCK_WAIT_SECONDS=1
+  run take_back_hold "$holds" "$locks" one "s1 $clock" "s2 $clock"
+  [ "$status" -eq 1 ]
+  run remove_hold "$holds" "$locks" one "s1 $clock"
+  [ "$status" -eq 1 ]
+  held="$(read_hold "$holds" one)"
+  [ "$held" = "s1 $clock" ]
+}
+
+@test "a take-back and a removal with a locks folder that cannot be written fail, and the hold stands" {
+  make_hold "$holds" one "s1 $clock"
+  chmod a-w "$locks"
+  run take_back_hold "$holds" "$locks" one "s1 $clock" "s2 $clock"
+  [ "$status" -eq 1 ]
+  run remove_hold "$holds" "$locks" one "s1 $clock"
   [ "$status" -eq 1 ]
   held="$(read_hold "$holds" one)"
   [ "$held" = "s1 $clock" ]
