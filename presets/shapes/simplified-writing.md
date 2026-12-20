@@ -14,6 +14,9 @@ A sentence builds in reading order: who acts, then the action, then what
 it acts on, then the details. Each new word adds to what the reader
 already holds. No sentence opens with a phrase that the reader must keep
 open until a later word explains it.
+A text of several sentences builds the same way: each sentence follows
+from the one before, from the fact to what follows from it, and then to
+what the reader can do.
 
 - Each sentence says who does the action.
 - A verb says the action plainly and literally. No idioms or figures
@@ -28,7 +31,8 @@ open until a later word explains it.
 - Keep every word that says who acts, on what, and which one. A reader
   whose first language is another reads the sentence once and
   understands it.
-- A pronoun names a thing again where only one thing can be meant.
+- A pronoun names a thing again where only one thing can be meant;
+  there the pronoun beats repeating the noun.
 - The shortest clear way the language has to say whose a thing is
   beats a chain of linking words: the verifier's budget, not the
   budget of the verifier.
