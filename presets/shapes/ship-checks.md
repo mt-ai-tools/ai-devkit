@@ -54,7 +54,13 @@ Each slip goes to the first guard that can catch it:
 - A place also chooses which shared pieces it shows, where it shows
   them, and what else it hands them, the act included. These choices
   owe no test.
-- A test checks behaviour, not how the code does it.
+- A test checks behaviour, not how the code does it. Behaviour is
+  what places and people use from the code: an answer, a refusal, a
+  record, a log line or a screen.
+- Code takes its shape from what its places and people need. A test
+  adds nothing to that shape. The writer changes a test that needs
+  more than they use. Or the writer gives the code a part that a real
+  place also uses: a clock that the place passes in, for example.
 - A test spells out literally each value that the outside world fixes:
   an environment key, a status code, a header, a filename another tool
   expects. That literal value is the check itself, not a bare value and
