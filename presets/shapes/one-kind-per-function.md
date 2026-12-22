@@ -21,6 +21,12 @@ no stand-in. A read is safe to repeat, to cache, to run out of order. A write
 is none of those, and only where it stands alone can its order and its
 retries be reasoned about.
 
+- A write that a caller may repeat answers one of three things: this
+  call made the change, an earlier call made it, or the write refused
+  it. The first two answers name the change. An answer of "nothing
+  written" alone is not enough, because the caller cannot tell an
+  earlier change from a refusal.
+
 - The tell is a name that needs "and".
 - Where the deciding and the reaching are tangled, the deciding comes out.
 - Not at any cost. If separating means handing the new function dependencies
