@@ -4,11 +4,29 @@ bats_require_minimum_version 1.5.0
 # name's lock is held, its status handed back; a second taker of the name
 # waits, one of another name does not; a taker past the wait is refused; a
 # holder killed gives the lock up; every name gets a file of its own directly
-# inside the folder; what cannot be a lock is refused.
-
+# inside the folder; what cannot be a lock is refused, and so are settings
+# that cannot be read.
+#
+# The runner is loaded from a copy of the kit's shared library laid as a plain
+# folder into a throwaway git project, so each test hands it a settings file
+# of its own.
 setup() {
+  # Git reads no config but the suite's own: a home of its own for the
+  # inherited global level, and no system level.
+  export HOME="$BATS_TEST_TMPDIR/home"
+  export GIT_CONFIG_NOSYSTEM=1
+  export GIT_AUTHOR_NAME=suite GIT_AUTHOR_EMAIL=suite@example.invalid
+  export GIT_COMMITTER_NAME=suite GIT_COMMITTER_EMAIL=suite@example.invalid
+  mkdir -p "$HOME"
+  project="$BATS_TEST_TMPDIR/project"
+  git init --quiet -b main "$project"
+  git -C "$project" commit --quiet --allow-empty -m first
+  mkdir -p "$project/tools/kit"
+  cp -R "$BATS_TEST_DIRNAME/.." "$project/tools/kit/lib"
+  runner="$project/tools/kit/lib/runners/lock.sh"
+  config="$project/aidk-config.env"
   # shellcheck source=../runners/lock.sh
-  . "$BATS_TEST_DIRNAME/../runners/lock.sh"
+  . "$runner"
   folder="$BATS_TEST_TMPDIR/locks"
   marks="$BATS_TEST_TMPDIR/marks"
   mkdir "$marks"
@@ -41,7 +59,7 @@ teardown() {
 start_taker() {
   # shellcheck disable=SC2016 # The inner shell expands its own arguments.
   bash -c '. "$1" && run_under_lock "$2" "$3" "$4" "$5" "$6"' _ \
-    "$BATS_TEST_DIRNAME/../runners/lock.sh" "$folder" "$1" "$holder" "$marks" "$2" &
+    "$runner" "$folder" "$1" "$holder" "$marks" "$2" &
   taker=$!
 }
 
@@ -59,6 +77,12 @@ until_in() {
 
 let_go() {
   touch "$marks/$1.go"
+}
+
+# A taker started from now on waits the seconds given for a lock another
+# holds.
+wait_for() {
+  printf 'AIDK_LOCK_WAIT_SECONDS=%s\n' "$1" >"$config"
 }
 
 @test "a command, and a function of the calling shell, each run under the lock, its status handed back" {
@@ -79,13 +103,15 @@ let_go() {
   start_taker one first
   first="$taker"
   until_in first
+  wait_for 0
+  run run_under_lock "$folder" two touch "$marks/other.ran"
+  [ "$status" -eq 0 ]
+  [ -e "$marks/other.ran" ]
+  rm "$config"
   start_taker one second
   second="$taker"
   sleep 0.5
   [ ! -e "$marks/second.in" ]
-  LOCK_WAIT_SECONDS=0 run run_under_lock "$folder" two touch "$marks/other.ran"
-  [ "$status" -eq 0 ]
-  [ -e "$marks/other.ran" ]
   let_go first
   wait "$first"
   until_in second
@@ -98,9 +124,10 @@ let_go() {
 @test "a taker past the wait limit is refused with the runner's words, its command not run" {
   start_taker one first
   until_in first
-  LOCK_WAIT_SECONDS=0.3 run --separate-stderr run_under_lock "$folder" one touch "$marks/ran"
+  wait_for 1
+  run --separate-stderr run_under_lock "$folder" one touch "$marks/ran"
   [ "$status" -eq "$LOCK_REFUSED" ]
-  note="$(lock_wait_note one 0.3)"
+  note="$(lock_wait_note one 1)"
   [ "$stderr" = "$note" ]
   [ ! -e "$marks/ran" ]
 }
@@ -112,7 +139,8 @@ let_go() {
   until_in first
   kill -KILL "$taker"
   wait "$taker" || true
-  LOCK_WAIT_SECONDS=0 run run_under_lock "$folder" one touch "$marks/ran"
+  wait_for 0
+  run run_under_lock "$folder" one touch "$marks/ran"
   [ "$status" -eq 0 ]
   [ -e "$marks/ran" ]
   [ ! -e "$marks/first.go" ]
@@ -157,6 +185,15 @@ let_go() {
   [ "$status" -eq "$LOCK_REFUSED" ]
   file="$(to_lock_file "$folder" one)"
   note="$(lock_file_note one "$file")"
+  [ "$stderr" = "$note" ]
+  [ ! -e "$marks/ran" ]
+}
+
+@test "a taker whose settings cannot be read is refused with the reader's words, its command not run" {
+  wait_for soon
+  run --separate-stderr run_under_lock "$folder" one touch "$marks/ran"
+  [ "$status" -eq "$LOCK_REFUSED" ]
+  note="$(config_bad_number_note 1 AIDK_LOCK_WAIT_SECONDS soon)"
   [ "$stderr" = "$note" ]
   [ ! -e "$marks/ran" ]
 }

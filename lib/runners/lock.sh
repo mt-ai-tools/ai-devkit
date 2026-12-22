@@ -8,10 +8,7 @@
 # names. The file stays after its holder ends: removing it would let a taker
 # that opened it a moment before lock a file nobody else can find any more.
 
-# How long a taker waits for a lock another holds before it is refused. A
-# holder holds a lock for a write and a local commit, never for the network,
-# so seconds at most; the wait is many times that, for a loaded machine.
-LOCK_WAIT_SECONDS=30
+. "$(dirname "${BASH_SOURCE[0]}")/../readers/config.sh"
 
 # The status of a taker refused, by a name that cannot be a lock, a lock that
 # cannot be made, or the wait run out. It is sysexits' "try again later",
@@ -61,24 +58,26 @@ to_lock_file() {
 # Runs the command given, with its arguments, while it holds the lock of the
 # name given in the folder given, and hands back the command's status. The
 # folder is made where it does not stand; the folder it lies in must. Where
-# another holds the lock, it waits up to LOCK_WAIT_SECONDS. Refused with the
-# reason on stderr and LOCK_REFUSED, the command not run, for an empty name, a
-# lock that cannot be made, and a wait run out.
+# another holds the lock, it waits as long as the kit's settings say. Refused
+# with the reason on stderr and LOCK_REFUSED, the command not run, for an empty
+# name, settings that cannot be read, a lock that cannot be made, and a wait
+# run out.
 run_under_lock() {
-  local folder="$1" name="$2" file fd status
+  local folder="$1" name="$2" file wait fd status
   shift 2
   if ! file="$(to_lock_file "$folder" "$name")"; then
     lock_name_note >&2
     return "$LOCK_REFUSED"
   fi
+  wait="$(get_config_number AIDK_LOCK_WAIT_SECONDS)" || return "$LOCK_REFUSED"
   [ -d "$folder" ] || mkdir -- "$folder" 2>/dev/null || true
   if ! { exec {fd}>>"$file"; } 2>/dev/null; then
     lock_file_note "$name" "$file" >&2
     return "$LOCK_REFUSED"
   fi
-  if ! flock --wait "$LOCK_WAIT_SECONDS" "$fd"; then
+  if ! flock --wait "$wait" "$fd"; then
     exec {fd}>&-
-    lock_wait_note "$name" "$LOCK_WAIT_SECONDS" >&2
+    lock_wait_note "$name" "$wait" >&2
     return "$LOCK_REFUSED"
   fi
   # The command does not get the lock's descriptor. A program it starts that

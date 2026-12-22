@@ -4,8 +4,8 @@ bats_require_minimum_version 1.5.0
 # own place and never from the caller's, no file means the defaults, a setting
 # moves one key, every line outside the grammar is refused naming its line, a
 # set path must exist while a missing default is only reported, a word setting
-# takes only its words, the file is never run, and the shipped example stays
-# equal to the defaults.
+# takes only its words, a number setting only a whole number, the file is
+# never run, and the shipped example stays equal to the defaults.
 
 # The reader is loaded from a copy of the kit's readers laid as a plain folder
 # into a throwaway git project, so `{ai-devkit}` points somewhere a test may
@@ -118,7 +118,9 @@ default_values() {
     "AIDK_ORGANIZER${us}kept$us$project/aidk-organizer" \
     "AIDK_VERSION_CONTROL_COPIES${us}pool$us$project/../aidk-copies" \
     "AIDK_VERSION_CONTROL_AFTER_COPY${us}command$us$project/aidk-after-copy" \
-    "AIDK_VERSION_CONTROL_SUB_REPOSITORIES${us}word${us}pinned"
+    "AIDK_VERSION_CONTROL_SUB_REPOSITORIES${us}word${us}pinned" \
+    "AIDK_LOCK_WAIT_SECONDS${us}number${us}30" \
+    "AIDK_WORKFLOW_COMPACT_SETTLE_SECONDS${us}number${us}10"
 }
 
 @test "no file means every key is its default" {
@@ -157,7 +159,7 @@ default_values() {
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "AIDK_RULES${us}kept$us$project/docs/agent-rules" ]
   [ "${lines[1]}" = "AIDK_SHAPES${us}kept$us$kit/presets/shapes" ]
-  [ "${#lines[@]}" -eq 9 ]
+  [ "${#lines[@]}" -eq 11 ]
 }
 
 @test "a path beginning with a slash is taken as written" {
@@ -413,16 +415,40 @@ default_values() {
   done
 }
 
+@test "a number setting takes a whole number" {
+  run get_config_number AIDK_LOCK_WAIT_SECONDS
+  [ "$status" -eq 0 ]
+  [ "$output" = "30" ]
+  printf 'AIDK_LOCK_WAIT_SECONDS=0\nAIDK_WORKFLOW_COMPACT_SETTLE_SECONDS=120\n' >"$config"
+  run get_config_number AIDK_LOCK_WAIT_SECONDS
+  [ "$status" -eq 0 ]
+  [ "$output" = "0" ]
+  run get_config_number AIDK_WORKFLOW_COMPACT_SETTLE_SECONDS
+  [ "$status" -eq 0 ]
+  [ "$output" = "120" ]
+}
+
+@test "a value that is not a whole number is refused for a number setting, naming line, key and value" {
+  for value in soon 1.5 -1 010 30s '{ai-devkit}'; do
+    printf '# first\nAIDK_LOCK_WAIT_SECONDS=%s\n' "$value" >"$config"
+    run --separate-stderr list_config_values
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    note="$(config_bad_number_note 2 AIDK_LOCK_WAIT_SECONDS "$value")"
+    [ "$stderr" = "$note" ]
+  done
+}
+
 @test "a word is never handed out as a path, nor a path as a word" {
   run --separate-stderr get_config_path AIDK_VERSION_CONTROL_SUB_REPOSITORIES
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  note="$(config_word_not_path_note AIDK_VERSION_CONTROL_SUB_REPOSITORIES)"
+  note="$(config_wrong_kind_note AIDK_VERSION_CONTROL_SUB_REPOSITORIES word path)"
   [ "$stderr" = "$note" ]
   run --separate-stderr get_config_word AIDK_VERSION_CONTROL_COPIES
   [ "$status" -eq 1 ]
   [ -z "$output" ]
-  note="$(config_path_not_word_note AIDK_VERSION_CONTROL_COPIES)"
+  note="$(config_wrong_kind_note AIDK_VERSION_CONTROL_COPIES path word)"
   [ "$stderr" = "$note" ]
 }
 

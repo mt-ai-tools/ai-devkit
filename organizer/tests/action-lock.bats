@@ -88,10 +88,10 @@ organizer_in_background() {
   ) &
 }
 
-# The laid kit's runner waits the seconds given before it refuses a taker.
+# The project's settings have the runner wait the seconds given before it
+# refuses a taker, added to whatever settings the project holds.
 shorten_lock_wait() {
-  sed -i "s/^LOCK_WAIT_SECONDS=.*/LOCK_WAIT_SECONDS=$1/" "$kit/lib/runners/lock.sh"
-  grep -qx "LOCK_WAIT_SECONDS=$1" "$kit/lib/runners/lock.sh"
+  printf 'AIDK_LOCK_WAIT_SECONDS=%s\n' "$1" >>"$project/aidk-config.env"
 }
 
 # Every commit, file and mark an action could change.
@@ -163,11 +163,11 @@ project_state() {
 }
 
 @test "a built, a rewrite, a save, a convention and a setting, each with the lock held past the limit, are refused in the organizer's words, with no commit" {
-  shorten_lock_wait 1
   mkdir -p "$project/aidk-conventions"
   printf '# Names\n' >"$project/aidk-conventions/names.md"
   printf '\n## Steps\n\n1. **Bin.** Built 2026-10-01.\n' >>"$trash"
   printf '# The settings\n' >"$project/aidk-config.env"
+  shorten_lock_wait 1
   waited="$(lock_wait_note "$ORGANIZER_LOCK_NAME" 1)"
   unlocked="$(refuse_action_unlocked_note)"
   refused="$waited"$'\n'"$unlocked"

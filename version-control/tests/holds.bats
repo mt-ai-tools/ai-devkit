@@ -4,12 +4,28 @@ bats_require_minimum_version 1.5.0
 # back from it, one of several things held under the caller's rule, a
 # take-back two takers never both win, and a removal of only the hold given.
 # Two takers at once run as two background processes released together.
-
+#
+# The parts are loaded from a copy of the kit laid as a plain folder into a
+# throwaway git project, so a test hands the lock runner a settings file of
+# its own.
 setup() {
-  part="$BATS_TEST_DIRNAME/.."
-  . "$part/lib/hold-text.sh"
-  . "$part/../lib/runners/lock.sh"
-  . "$part/lib/holds.sh"
+  # Git reads no config but the suite's own: a home of its own for the
+  # inherited global level, and no system level.
+  export HOME="$BATS_TEST_TMPDIR/home"
+  export GIT_CONFIG_NOSYSTEM=1
+  export GIT_AUTHOR_NAME=suite GIT_AUTHOR_EMAIL=suite@example.invalid
+  export GIT_COMMITTER_NAME=suite GIT_COMMITTER_EMAIL=suite@example.invalid
+  mkdir -p "$HOME"
+  project="$BATS_TEST_TMPDIR/project"
+  kit="$project/tools/kit"
+  git init --quiet -b main "$project"
+  git -C "$project" commit --quiet --allow-empty -m first
+  mkdir -p "$kit"
+  cp -R "$BATS_TEST_DIRNAME/.." "$kit/version-control"
+  cp -R "$BATS_TEST_DIRNAME/../../lib" "$kit/lib"
+  . "$kit/version-control/lib/hold-text.sh"
+  . "$kit/lib/runners/lock.sh"
+  . "$kit/version-control/lib/holds.sh"
   holds="$BATS_TEST_TMPDIR/holds"
   locks="$BATS_TEST_TMPDIR/locks"
   gate="$BATS_TEST_TMPDIR/gate"
@@ -387,7 +403,7 @@ winners() {
   make_hold "$holds" one "s1 $clock"
   hold_the_lock_of_one ""
   until_holding
-  LOCK_WAIT_SECONDS=1
+  printf 'AIDK_LOCK_WAIT_SECONDS=1\n' >"$project/aidk-config.env"
   run take_back_hold "$holds" "$locks" one "s1 $clock" "s2 $clock"
   [ "$status" -eq 1 ]
   run remove_hold "$holds" "$locks" one "s1 $clock"

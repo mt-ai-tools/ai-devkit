@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The kit's settings, in one place: the config file's name, each setting's
-# default and what it names, and the reader that resolves each key to a path
-# or a word. Sourced, never executed.
+# default and what it names, and the reader that resolves each key to a path,
+# a word or a number. Sourced, never executed.
 #
 # The file is read every turn by every session, so it is read line by line as
 # `KEY=value` and never sourced or run: anyone able to edit it would otherwise
@@ -22,11 +22,13 @@ CONFIG_KIT_TOKEN="{ai-devkit}"
 # What a setting names. A kept setting names material the project keeps for
 # the kit; a command names a file the kit runs; a pool names a folder where
 # the kit makes folders of its own. A word is no path: it is one of a fixed
-# few words.
+# few words. A number is no path either: a whole number, such as a count of
+# seconds.
 CONFIG_KIND_KEPT="kept"
 CONFIG_KIND_COMMAND="command"
 CONFIG_KIND_POOL="pool"
 CONFIG_KIND_WORD="word"
+CONFIG_KIND_NUMBER="number"
 
 # Every key the kit reads, in the order the example lists them, as "<KEY>
 # <kind> <default>"; a word setting then lists the other words it may be.
@@ -42,6 +44,13 @@ CONFIG_SETTINGS=(
   "AIDK_VERSION_CONTROL_COPIES $CONFIG_KIND_POOL ../aidk-copies"
   "AIDK_VERSION_CONTROL_AFTER_COPY $CONFIG_KIND_COMMAND aidk-after-copy"
   "AIDK_VERSION_CONTROL_SUB_REPOSITORIES $CONFIG_KIND_WORD pinned default-branch"
+  # A lock is held for a write and a local commit, never for the network, so
+  # for seconds at most; the wait is many times that, for a loaded machine.
+  "AIDK_LOCK_WAIT_SECONDS $CONFIG_KIND_NUMBER 30"
+  # Claude Code writes a compaction's marker into the transcript a moment
+  # after the next prompt starts the compact hook; a few seconds cover that
+  # moment many times over, on a loaded machine too.
+  "AIDK_WORKFLOW_COMPACT_SETTLE_SECONDS $CONFIG_KIND_NUMBER 10"
 )
 
 # The separator between the parts of a row this reader hands back: the ASCII
@@ -89,6 +98,10 @@ config_bad_word_note() {
   printf '%s, line %s: %s is set to "%s"; it takes only one of: %s.\n' "$CONFIG_FILE_NAME" "$1" "$2" "$3" "$4"
 }
 
+config_bad_number_note() {
+  printf '%s, line %s: %s is set to "%s"; it takes a whole number, in digits only, with no leading zero.\n' "$CONFIG_FILE_NAME" "$1" "$2" "$3"
+}
+
 config_path_missing_note() {
   printf '%s, line %s: %s is set to %s, which does not exist.\n' "$CONFIG_FILE_NAME" "$1" "$2" "$3"
 }
@@ -101,12 +114,10 @@ config_unasked_key_note() {
   printf 'The kit reads no configuration key named %s.\n' "$1"
 }
 
-config_word_not_path_note() {
-  printf '%s takes a word, not a path.\n' "$1"
-}
-
-config_path_not_word_note() {
-  printf '%s takes a path, not a word.\n' "$1"
+# Given the key, what it takes and what it was asked for: each a path, a
+# word or a number.
+config_wrong_kind_note() {
+  printf '%s takes a %s, not a %s.\n' "$1" "$2" "$3"
 }
 
 # --- Transforms: values in, values out.
@@ -156,6 +167,22 @@ config_words_of() {
   [ "$kind" = "$CONFIG_KIND_WORD" ] || return 0
   read -ra words <<<"$rest"
   printf '%s\n' "${words[@]}"
+}
+
+# What a setting of the kind given is handed out as: a path, a word or a
+# number.
+config_form_of() {
+  case "$1" in
+    "$CONFIG_KIND_WORD") printf 'word\n' ;;
+    "$CONFIG_KIND_NUMBER") printf 'number\n' ;;
+    *) printf 'path\n' ;;
+  esac
+}
+
+# True if the value is a whole number in digits. A leading zero is refused:
+# some readers of a number take it for octal, others do not.
+is_config_number() {
+  [[ "$1" =~ ^(0|[1-9][0-9]*)$ ]]
 }
 
 # True if the value is one of the words a word setting takes.
@@ -215,6 +242,10 @@ parse_config_line() {
   if [ "$kind" = "$CONFIG_KIND_WORD" ] && ! is_config_word "$key" "$value"; then
     words="$(config_words_of "$key")"
     config_bad_word_note "$number" "$key" "$value" "${words//$'\n'/, }" >&2
+    return 1
+  fi
+  if [ "$kind" = "$CONFIG_KIND_NUMBER" ] && ! is_config_number "$value"; then
+    config_bad_number_note "$number" "$key" "$value" >&2
     return 1
   fi
   local rest="${value//"$CONFIG_KIT_TOKEN"/}" part
@@ -298,8 +329,8 @@ find_config_settings() {
 }
 
 # Every key the kit reads, as "<KEY><CONFIG_US><kind><CONFIG_US><value>", in
-# the settings table's order: the value is an absolute path, or for a word
-# setting the word. The whole file is judged on every call, so no caller acts
+# the settings table's order: the value is an absolute path, or for a word or
+# a number setting the word or the number. The whole file is judged on every call, so no caller acts
 # on a file another caller would refuse.
 #
 # A path set in the file must exist: a typo must not pass. A default whose
@@ -323,7 +354,7 @@ list_config_values() {
       number=""
       value="$(config_default_of "$key")"
     fi
-    if [ "$kind" != "$CONFIG_KIND_WORD" ]; then
+    if [ "$(config_form_of "$kind")" = path ]; then
       value="$(resolve_config_value "$value" "$KIT_PROJECT_KIT_DIR" "$root")"
       if [ -n "$number" ] && [ ! -e "$value" ]; then
         config_path_missing_note "$number" "$key" "$value" >&2
@@ -335,7 +366,7 @@ list_config_values() {
   printf '%s' "$rows"
 }
 
-# The value for one key the kit reads, path or word alike. Refused where the
+# The value for one key the kit reads, path, word or number alike. Refused where the
 # file is refused, whichever key it is wrong about. It hands back nothing for
 # a key the kit does not read, so its caller refuses that key first.
 find_config_value() {
@@ -349,20 +380,28 @@ find_config_value() {
   done <<<"$values"
 }
 
-# The absolute path for one key that names a path. A word key is refused, so a
-# caller never takes a word for a path.
-get_config_path() {
-  local key="$1" kind
+# The value for one key, where the key is handed out as the form given: a
+# path, a word or a number. A key of another form is refused, so a caller
+# never takes a word or a number for a path, or one for the other.
+get_config_as() {
+  local key="$1" asked="$2" kind form
   kind="$(config_kind_of "$key")" || { config_unasked_key_note "$key" >&2; return 1; }
-  [ "$kind" != "$CONFIG_KIND_WORD" ] || { config_word_not_path_note "$key" >&2; return 1; }
+  form="$(config_form_of "$kind")"
+  [ "$form" = "$asked" ] || { config_wrong_kind_note "$key" "$form" "$asked" >&2; return 1; }
   find_config_value "$key"
 }
 
-# The word for one key that takes a word. A path key is refused, so a caller
-# never takes a path for a word.
+# The absolute path for one key that names a path.
+get_config_path() {
+  get_config_as "$1" path
+}
+
+# The word for one key that takes a word.
 get_config_word() {
-  local key="$1" kind
-  kind="$(config_kind_of "$key")" || { config_unasked_key_note "$key" >&2; return 1; }
-  [ "$kind" = "$CONFIG_KIND_WORD" ] || { config_path_not_word_note "$key" >&2; return 1; }
-  find_config_value "$key"
+  get_config_as "$1" word
+}
+
+# The whole number for one key that takes a number.
+get_config_number() {
+  get_config_as "$1" number
 }

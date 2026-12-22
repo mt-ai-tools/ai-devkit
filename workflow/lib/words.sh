@@ -17,6 +17,16 @@ compact_hook_note() {
   printf 'Size note: this session is at %s tokens of context, worth compacting. Do as "Pausing to compact" in the workflow says.\n' "$1"
 }
 
+# Handed to a session the compact hook cannot measure, for the session to
+# pass on to the operator.
 compact_hook_no_transcript_note() {
-  printf 'Workflow compact hook: the event names no transcript, so this session is not measured\n'
+  printf 'Workflow compact hook: the event names no transcript, so this session is not measured. Tell the operator.\n'
+}
+
+compact_hook_unreadable_note() {
+  printf 'Workflow compact hook: the transcript cannot be read, so this session is not measured. Tell the operator.\n'
+}
+
+compact_hook_no_settings_note() {
+  printf 'Workflow compact hook: the kit'\''s settings cannot be read, so this session is not measured. Tell the operator: %s\n' "$1"
 }
