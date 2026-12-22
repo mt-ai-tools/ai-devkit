@@ -105,9 +105,6 @@ Don't:
   every turn, and the operator may choose to go on.
 - The session doesn't ask in a turn that carries no size note. A note
   from an earlier turn is old.
-- The session doesn't act on the size note in its first turn after a
-  compaction. That note can carry the size from before the
-  compaction.
 - The session doesn't write answers away on its own to make a clean
   point.
 
