@@ -91,9 +91,11 @@ Do:
 
 ## Pausing to compact
 When: the kit's size note says the session is worth compacting, at
-  any stage, and the session is at a clean point: nothing is
-  mid-change and no subagent is running.
+  any stage.
 Do:
+- The session finishes what is mid-change and waits for its
+  subagents to report. Then it says to compact, in that reply or the
+  next.
 - The session ends its reply with: "Good point to compact:
   everything is written down. Type /compact, then go." Where a
   question to the operator is open, that question comes after this
@@ -102,11 +104,10 @@ Do:
   where it will be used before it gives the compact line.
 - The session carries on at the operator's go.
 Don't:
-- The session doesn't say it again until the note's size is a
-  hundred thousand tokens past where it last said it: the note comes
-  every turn, and the operator may choose to go on.
-- The session doesn't ask in a turn that carries no size note. A note
-  from an earlier turn is old.
+- The session says it once for each note: the operator may choose to
+  go on.
+- The session doesn't act on a note from before the last compaction:
+  that note measured the conversation the compaction replaced.
 
 ## Ending a session
 When: a brief or draft is finished.

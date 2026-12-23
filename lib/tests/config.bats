@@ -119,8 +119,7 @@ default_values() {
     "AIDK_VERSION_CONTROL_COPIES${us}pool$us$project/../aidk-copies" \
     "AIDK_VERSION_CONTROL_AFTER_COPY${us}command$us$project/aidk-after-copy" \
     "AIDK_VERSION_CONTROL_SUB_REPOSITORIES${us}word${us}pinned" \
-    "AIDK_LOCK_WAIT_SECONDS${us}number${us}30" \
-    "AIDK_WORKFLOW_COMPACT_SETTLE_SECONDS${us}number${us}10"
+    "AIDK_LOCK_WAIT_SECONDS${us}number${us}30"
 }
 
 @test "no file means every key is its default" {
@@ -159,7 +158,7 @@ default_values() {
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "AIDK_RULES${us}kept$us$project/docs/agent-rules" ]
   [ "${lines[1]}" = "AIDK_SHAPES${us}kept$us$kit/presets/shapes" ]
-  [ "${#lines[@]}" -eq 11 ]
+  [ "${#lines[@]}" -eq 10 ]
 }
 
 @test "a path beginning with a slash is taken as written" {
@@ -419,13 +418,10 @@ default_values() {
   run get_config_number AIDK_LOCK_WAIT_SECONDS
   [ "$status" -eq 0 ]
   [ "$output" = "30" ]
-  printf 'AIDK_LOCK_WAIT_SECONDS=0\nAIDK_WORKFLOW_COMPACT_SETTLE_SECONDS=120\n' >"$config"
+  printf 'AIDK_LOCK_WAIT_SECONDS=0\n' >"$config"
   run get_config_number AIDK_LOCK_WAIT_SECONDS
   [ "$status" -eq 0 ]
   [ "$output" = "0" ]
-  run get_config_number AIDK_WORKFLOW_COMPACT_SETTLE_SECONDS
-  [ "$status" -eq 0 ]
-  [ "$output" = "120" ]
 }
 
 @test "a value that is not a whole number is refused for a number setting, naming line, key and value" {

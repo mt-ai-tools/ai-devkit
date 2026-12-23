@@ -47,10 +47,6 @@ CONFIG_SETTINGS=(
   # A lock is held for a write and a local commit, never for the network, so
   # for seconds at most; the wait is many times that, for a loaded machine.
   "AIDK_LOCK_WAIT_SECONDS $CONFIG_KIND_NUMBER 30"
-  # Claude Code writes a compaction's marker into the transcript a moment
-  # after the next prompt starts the compact hook; a few seconds cover that
-  # moment many times over, on a loaded machine too.
-  "AIDK_WORKFLOW_COMPACT_SETTLE_SECONDS $CONFIG_KIND_NUMBER 10"
 )
 
 # The separator between the parts of a row this reader hands back: the ASCII

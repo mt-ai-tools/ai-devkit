@@ -11,8 +11,7 @@ bad_session_note() {
   printf 'Workflow hook: the session id %s is not plainly a name, so its finished agents are not tracked\n' "$1"
 }
 
-# Handed to a session past the size worth compacting, at every turn until it
-# is compacted.
+# Handed to a session past the size worth compacting.
 compact_hook_note() {
   printf 'Size note: this session is at %s tokens of context, worth compacting. Do as "Pausing to compact" in the workflow says.\n' "$1"
 }
@@ -27,6 +26,6 @@ compact_hook_unreadable_note() {
   printf 'Workflow compact hook: the transcript cannot be read, so this session is not measured. Tell the operator.\n'
 }
 
-compact_hook_no_settings_note() {
-  printf 'Workflow compact hook: the kit'\''s settings cannot be read, so this session is not measured. Tell the operator: %s\n' "$1"
+compact_hook_stuck_mark_note() {
+  printf 'Workflow compact hook: the mark of the last size note cannot be deleted, so this session will not be told when it grows long again. Tell the operator.\n'
 }

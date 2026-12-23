@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Claude Code UserPromptSubmit hook — tells a session that has grown past the
-# size worth compacting so, at every turn until it is compacted.
+# Claude Code UserPromptSubmit hook — tells a session once that it has grown
+# past the size worth compacting, and then says nothing until the session is
+# measured short again.
 #
 # A session cannot see its own size, and a check it has to remember to run
 # is run only where the work hands it a moment: between built steps, never
@@ -10,26 +11,32 @@
 # of the line nothing is printed. What the session does with the note is the
 # workflow's to say, not this hook's.
 #
-# Hook contract (Claude Code): the hook runs async, in the background, so no
-# turn waits for it. The event arrives as JSON on stdin, naming the session's
-# transcript. A note goes out as one JSON line on stdout, whose
-# additionalContext Claude Code adds to the session's context at the next
-# turn after the hook ends; an async hook's plain stdout, its stderr and its
-# status reach nobody. So a note arrives at a later turn than the prompt that
-# measured it.
+# Hook contract (Claude Code): the event arrives as JSON on stdin, naming the
+# session and its transcript. A note goes out as one JSON line on stdout,
+# whose additionalContext Claude Code adds to the session's context in the
+# turn the prompt starts. The hook runs in the foreground: Claude Code hands
+# an async hook's answer to the session only at the next turn, so a note
+# measured just before a compaction arrived after it and read as false.
+# Measuring takes about 0.06 s, on a transcript of 100 MB too.
 #
-# The hook waits a settle time before it reads the transcript. Claude Code
-# writes the transcript behind the conversation: a prompt typed while a
-# compaction runs starts the hook a moment before the compaction's marker is
-# written. Read at once, the transcript still ends in the reply from before
-# the compaction, and a session just compacted is told it is worth
-# compacting. The wait makes the hook async: in the foreground it would hold
-# every prompt back by the settle time.
+# The note goes out once: the hook leaves a mark for the session, and while
+# the mark stands it says nothing, whatever the size. A note at every turn
+# left each session to remember where it last passed the note on, and
+# sessions fail that.
+#
+# The mark stands until this hook measures the session short again, and
+# only then does the hook delete it. Claude Code can write a compaction's
+# marker into the transcript after it measures the prompt typed during the
+# compaction, so that prompt still finds the long reply from before, and the
+# mark keeps it quiet. A hook run when the compaction ends deleted the mark
+# before that prompt was measured, and the prompt was given a false note
+# (seen 2026-12-22).
 #
 # Where the session cannot be measured, because the event names no
-# transcript, the kit's settings cannot be read or the transcript cannot be
-# read, the session is told so in the same JSON form, to tell the operator: a
-# session never told it has grown long must not look like one still short.
+# transcript or the transcript cannot be read, the session is told so in the
+# same JSON form, to tell the operator: a session never told it has grown
+# long must not look like one still short. For the same reason a mark that
+# cannot be written does not hold the note back.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -37,7 +44,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tool_root="$(cd "$here/.." && pwd)"
 . "$tool_root/../lib/readers/agent-event.sh"
 . "$tool_root/../lib/readers/transcript.sh"
-. "$tool_root/../lib/readers/config.sh"
+. "$tool_root/lib/size-mark.sh"
 . "$tool_root/lib/words.sh"
 
 # The size past which a session is worth compacting at its next clean point.
@@ -48,8 +55,8 @@ tool_root="$(cd "$here/.." && pwd)"
 # history showed a compaction pays back within about 8 calls (2026-11-19).
 SESSION_COMPACT_AT=160000
 
-# The note given, handed to the session in the one form an async hook's
-# answer reaches it.
+# The note given, handed to the session in the form a UserPromptSubmit
+# hook's answer reaches it.
 hand_note() {
   jq -nc --arg note "$1" '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: $note}}'
 }
@@ -60,12 +67,6 @@ if [ -z "$transcript" ]; then
   hand_note "$(compact_hook_no_transcript_note)"
   exit 0
 fi
-# A refusal prints only its reason, so the reason is all the answer holds.
-if ! settle="$(get_config_number AIDK_WORKFLOW_COMPACT_SETTLE_SECONDS 2>&1)"; then
-  hand_note "$(compact_hook_no_settings_note "$settle")"
-  exit 0
-fi
-sleep "$settle"
 # A session's first turn may come before its transcript is written; a
 # session with nothing written yet is short.
 [ -f "$transcript" ] || exit 0
@@ -74,5 +75,18 @@ if ! size="$(last_reply_size "$transcript" false)"; then
   hand_note "$(compact_hook_unreadable_note)"
   exit 0
 fi
-[ "${size:-0}" -gt "$SESSION_COMPACT_AT" ] || exit 0
+
+# A session id that is not plainly a name gets no mark, so it is told at
+# every turn past the line.
+mark="$(size_mark "$(agent_event_field "$event" session_id)")" || mark=""
+if [ "${size:-0}" -le "$SESSION_COMPACT_AT" ]; then
+  # A mark that cannot be deleted would hold back every later note, so the
+  # session is told, for the operator.
+  [ -z "$mark" ] || rm -f "$mark" 2>/dev/null || hand_note "$(compact_hook_stuck_mark_note)"
+  exit 0
+fi
+[ -z "$mark" ] || [ ! -e "$mark" ] || exit 0
 hand_note "$(compact_hook_note "$size")"
+if [ -n "$mark" ]; then
+  mkdir -p "$(dirname "$mark")" && : >"$mark" || true
+fi
