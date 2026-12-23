@@ -33,6 +33,13 @@ Do:
   could go wrong; the recommended one, and why. Never point back to a
   brief, a decision number or an earlier message: the operator reads
   only this message.
+- A question that carries a choice is written down whole when it is
+  first asked, where its answer will be used: in the work's brief or
+  draft, or in the session's own working files. A question carries a
+  choice when it holds options, a proposed text or a fact the operator
+  decides on. A question that only asks for the go on a written next
+  step is not written down. When the operator answers, the answer
+  takes the question's place.
 - Each question carries a number (Q1, Q2) to answer by. A message that
   leaves a question open ends with it, whole.
 - Each question carries one line: what the session searched, and why

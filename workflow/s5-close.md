@@ -95,9 +95,11 @@ When: the kit's size note says the session is worth compacting, at
   mid-change and no subagent is running.
 Do:
 - The session ends its reply with: "Good point to compact:
-  everything is written down. Type /compact, then go."
-- Where a settled answer is not written yet, the session names it in
-  the same reply and asks where it goes.
+  everything is written down. Type /compact, then go." Where a
+  question to the operator is open, that question comes after this
+  line and ends the reply.
+- Where a settled answer is not written yet, the session writes it
+  where it will be used before it gives the compact line.
 - The session carries on at the operator's go.
 Don't:
 - The session doesn't say it again until the note's size is a
@@ -105,8 +107,6 @@ Don't:
   every turn, and the operator may choose to go on.
 - The session doesn't ask in a turn that carries no size note. A note
   from an earlier turn is old.
-- The session doesn't write answers away on its own to make a clean
-  point.
 
 ## Ending a session
 When: a brief or draft is finished.
