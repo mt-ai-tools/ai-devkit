@@ -31,8 +31,10 @@ Do, in this order:
    own file asks for.
 2. The builder builds the step and proves it as the step says.
 3. The session reads the builder's changes against the step.
-4. The session commits them and marks the step built in the brief,
-   as the brief-writer's file says.
+4. The session commits exactly the files that the builder's report
+   names, and marks the step built in the brief, as the brief-writer's
+   file says. A changed file that the report does not name belongs to
+   somebody else.
 5. The session shows the operator each Told or Advisor decision made
    in the step, laid out as decisions.md says.
 6. Whenever the session names a step to the operator, it gives the
