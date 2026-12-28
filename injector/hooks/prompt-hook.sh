@@ -57,7 +57,7 @@ trap refuse_turn EXIT
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tool_root="$(cd "$here/.." && pwd)"
 . "$tool_root/lib/refusal.sh"
-. "$tool_root/lib/rules-dir.sh"
+. "$tool_root/lib/entries-dir.sh"
 . "$tool_root/lib/conventions-dir.sh"
 
 [ -t 0 ] || cat >/dev/null
@@ -72,7 +72,7 @@ shapes_from="$(shapes_dir)"
 conventions_from="$(conventions_dir)"
 workflow_from="$(cd "$tool_root/.." && pwd)/workflow"
 
-"$tool_root/steps/rules-digest.sh" "$rules_from" "$shapes_from"
+"$tool_root/steps/entries-digest.sh" "$rules_from" "$shapes_from"
 
 "$tool_root/steps/conventions-pointer.sh" "$conventions_from"
 

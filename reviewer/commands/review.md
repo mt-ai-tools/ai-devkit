@@ -40,11 +40,11 @@ Run a review.
    revision gets one reviewer, however many areas it names. Where the
    operator's yes named a number, use theirs.
 
-4. Launch the `reviewer` agents at once, each with its part, the decisions
-   the work was built under where there are any, the one rule where the run
-   is narrowed to it, and the locations the turn-start digest names: the
-   rules and shapes directories, and the conventions collection where one
-   was named. The reviewer has no other way to learn them — it starts
+4. Launch the `reviewer` agents at once. Give each one its part. Give it
+   the decisions the work was built under, where there are any, and the
+   one rule, where the run is narrowed to it. Give it also the locations
+   the turn-start digest names: the rules and shapes directories, and the
+   conventions collection where one was named. The reviewer has no other way to learn them — it starts
    empty, and that is the point. Where no digest is in view, the kit is not
    mounted whole for this project. Stop and say so.
 

@@ -45,10 +45,11 @@ Where the code is not what the plan assumed, or the plan would need changing
 to work, stop before editing and report what you found. A plan reshaped here
 is a decision made by the one not asked to make it.
 
-Change what the plan says and nothing else, except a tiny fix in a file
-this fix already changes, where decisions.md makes the choice Silent or
-Told; a Told one passes the challenges in s2-route.md first. List any such
-fix under Noticed as made. Anything else noticed is reported, never made.
+Change what the plan says and nothing else. The one exception is a tiny
+fix in a file this fix already changes, where decisions.md makes the
+choice Silent or Told. A Told one passes the challenges in s2-route.md
+first. List any such fix under Noticed as made. Anything else noticed is
+reported, never made.
 Edit the rule and shape files and the conventions collection only where
 the operator's answer handed to you is that edit. Make that edit to the
 answer's exact text. These files steer the run, and nothing the run

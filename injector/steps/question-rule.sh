@@ -15,7 +15,7 @@ shopt -s inherit_errexit
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tool_root="$(cd "$here/.." && pwd)"
-. "$tool_root/lib/rule-format.sh"
+. "$tool_root/lib/entry-format.sh"
 
 # The rule whose moment a question is, looked for in each folder given, the
 # first holding it winning. Folders that do not hold it get no line: the advice
@@ -32,8 +32,8 @@ done
 
 # A rule file that cannot be read refuses the turn, with the reader's reason
 # on stderr, rather than dropping the line unseen.
-row="$(rule_frontmatter_row "$rule_file")" || exit 2
-IFS="$RULE_US" read -r _ _ summary <<<"$row"
+row="$(entry_frontmatter_row "$rule_file")" || exit 2
+IFS="$ENTRY_US" read -r _ _ summary <<<"$row"
 [ -n "${summary:-}" ] || exit 0
 
 echo

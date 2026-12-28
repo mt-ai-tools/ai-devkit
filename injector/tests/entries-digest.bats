@@ -5,7 +5,7 @@ bats_require_minimum_version 1.5.0
 # named instead of silently dropped.
 
 setup() {
-  digest="$BATS_TEST_DIRNAME/../steps/rules-digest.sh"
+  digest="$BATS_TEST_DIRNAME/../steps/entries-digest.sh"
   . "$BATS_TEST_DIRNAME/../lib/refusal.sh"
   rules="$BATS_TEST_TMPDIR/rules"
   mkdir "$rules"
