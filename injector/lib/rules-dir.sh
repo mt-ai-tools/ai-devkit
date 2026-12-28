@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Where the rules and the shapes live and which files count as entries of
-# either — in one place, so the stages cannot drift on any of it. Sourced,
-# never executed.
-. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/collection.sh"
+# Where the rules and the shapes live — in one place, so the stages cannot
+# drift on it. Which files count as their entries is the collection reader's
+# to say. Sourced, never executed.
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/config.sh"
 
 # Where the rules live is the project's to say, through the kit's config: a
@@ -20,16 +19,4 @@ rules_dir() {
 
 shapes_dir() {
   get_config_path AIDK_SHAPES
-}
-
-# True if the directory holds any rule or shape files at all, answered as the
-# collection reader answers it: a folder that cannot be listed is a status of
-# its own, never "none".
-has_rule_files() {
-  collection_has_entries "$1"
-}
-
-# Every rule or shape file in the directory, one path per line.
-list_rule_files() {
-  list_collection_entries "$1"
 }

@@ -135,9 +135,9 @@ as enforcement.
 
 Where the invocation names one rule, the run is narrowed to it. Every rule file
 is still read, and the `premise` rules stay the lens; only the named rule is
-judged. A named rule with no file in either directory, or one not tagged
-`before-finishing`, stops the run as a missing directory does: a narrowing to nothing must not be
-reported as a pass.
+judged. A named rule with no file in either directory stops the run, as a
+missing directory does. So does a named rule not tagged
+`before-finishing`. A narrowing to nothing must not be reported as a pass.
 
 ## Then the conventions
 
@@ -202,7 +202,8 @@ is never shown — not while searching, and not in the report.
 ## Report format
 
 Emit one line for every `before-finishing` rule, in name order across both
-directories — or, where the run is narrowed, for the named rule alone. No omissions:
+directories. Where the run is narrowed, emit one line for the named rule
+alone. No omissions:
 
     <rule>: PASS
     <rule>: UNVERIFIED — <what you could not check, and why>

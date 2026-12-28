@@ -24,10 +24,11 @@
 # on a terminal, where there is nothing to drain and waiting would hang.
 #
 # Fail closed: the rules and shapes are the point of this hook, so a turn they
-# did not reach must not run. Any step failing — a crash, a config file the
-# kit refuses, a rules or shapes directory with nothing in it, or a workflow
-# it cannot index — refuses the turn with exit 2, which Claude Code honours by withholding the prompt and showing the
-# operator what went to stderr. The operator fixes the cause and sends the
+# did not reach must not run. Any step that fails refuses the turn with
+# exit 2. A step fails on a crash, a config file the kit refuses, a rules or
+# shapes directory with nothing in it, or a workflow it cannot index. Claude
+# Code honours exit 2: it withholds the prompt and shows the operator what
+# went to stderr. The operator fixes the cause and sends the
 # prompt again; until then the session does nothing, and that is the intent.
 # Advice that silently went missing is worse than a session that stops and
 # says so.
@@ -47,7 +48,7 @@ refuse_turn() {
   if declare -F turn_refused_note >/dev/null; then
     turn_refused_note >&2
   else
-    printf 'Rules hook failed: a part of the kit could not be loaded. Nothing runs until this is fixed.\n' >&2
+    printf 'Injector hook failed: a part of the kit could not be loaded. Nothing runs until this is fixed.\n' >&2
   fi
   exit 2
 }

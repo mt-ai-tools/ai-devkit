@@ -33,6 +33,8 @@ setup_project() {
   lib="$kit/organizer/lib"
   # shellcheck source=../lib/words.sh
   . "$lib/words.sh"
+  # shellcheck source=../lib/levels.sh
+  . "$lib/levels.sh"
   plans="$project/aidk-plans"
   marks="$project/aidk-organizer/taken"
   input="$top/input.md"
@@ -46,6 +48,17 @@ setup_project() {
   now="2026-10-04T21:30:00Z"
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s"\n' "$now" >"$fakebin/date"
   chmod +x "$fakebin/date"
+}
+
+# Every level with its meaning, as a refusal names them: "<name> (<meaning>)",
+# parted by semicolons. The names and meanings are read off the kit's level
+# list, so a reworded meaning needs no change in the suites.
+level_meanings() {
+  local entry joined=""
+  for entry in "${BRIEF_LEVELS[@]}"; do
+    joined+="${entry%%=*} (${entry#*=}); "
+  done
+  printf '%s' "${joined%; }"
 }
 
 # The organizer, run with the pinned clock.

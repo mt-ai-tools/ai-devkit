@@ -21,7 +21,7 @@ shopt -s inherit_errexit
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tool_root="$(cd "$here/.." && pwd)"
-. "$tool_root/lib/rules-dir.sh"
+. "$tool_root/../lib/readers/collection.sh"
 . "$tool_root/lib/rule-format.sh"
 . "$tool_root/lib/refusal.sh"
 
@@ -36,7 +36,7 @@ shapes_from="$2"
 # reason.
 require_entries() {
   local dir="$1" note="$2" found=0
-  has_rule_files "$dir" || found=$?
+  collection_has_entries "$dir" || found=$?
   if [ "$found" -eq 1 ]; then
     "$note" "$dir" >&2
     exit 2
@@ -55,8 +55,8 @@ require_entries "$shapes_from" no_shapes_note
 # where a failure does not stop the shell.
 scan_rules() {
   local f files shapes row rows=""
-  files="$(list_rule_files "$rules_from")" || return 1
-  shapes="$(list_rule_files "$shapes_from")" || return 1
+  files="$(list_collection_entries "$rules_from")" || return 1
+  shapes="$(list_collection_entries "$shapes_from")" || return 1
   files+=$'\n'"$shapes"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
@@ -96,7 +96,7 @@ emit_unreadable() {
   printf '%s' "$out"
 }
 
-echo "## Rules in force"
+echo "## Rules and shapes in force"
 echo
 echo "These shape how the work is approached, so they are decided before you plan,"
 echo "not caught afterwards. Full text: $rules_from and $shapes_from"

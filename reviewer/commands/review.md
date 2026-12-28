@@ -45,8 +45,8 @@ Run a review.
    is narrowed to it, and the locations the turn-start digest names: the
    rules and shapes directories, and the conventions collection where one
    was named. The reviewer has no other way to learn them — it starts
-   empty, and that is the point. No digest in view means the kit is not mounted whole for this
-   project: stop and say so.
+   empty, and that is the point. Where no digest is in view, the kit is not
+   mounted whole for this project. Stop and say so.
 
    On a confirming review add the findings already declined, and nothing
    else: it finds the diff and the context itself.

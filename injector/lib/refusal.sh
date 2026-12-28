@@ -15,7 +15,7 @@ no_shapes_note() {
 
 # What a refusal means for the operator, whatever caused it.
 turn_refused_note() {
-  printf 'Rules hook failed: the rules and shapes were not put in front of the agent. Nothing runs until this is fixed.\n'
+  printf 'Injector hook failed: the rules and shapes were not put in front of the agent. Nothing runs until this is fixed.\n'
 }
 
 # Why a turn was refused: the kit's workflow folder is not where the kit keeps it.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The rule-file format, shared by the shapes, in one place: a rule's header
-# holds `enforce:`, `work:` and `summary:`; the digest reads `enforce:` and
+# The format of a rule or shape entry, in one place: an entry's header holds
+# `enforce:`, `work:` and `summary:`; the digest reads `enforce:` and
 # `summary:` through the kit's shared header reader. Sourced, never executed.
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/header.sh"
 

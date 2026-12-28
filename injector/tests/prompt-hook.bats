@@ -29,7 +29,7 @@ setup() {
 @test "the digest and the question rule print whatever the prompt reads as" {
   run bash -c "printf '{\"prompt\":\"add the sidebar\"}' | '$hook'"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"## Rules in force"* ]]
+  [[ "$output" == *"## Rules and shapes in force"* ]]
   [[ "$output" == *"If this prompt is a question"* ]]
   [[ "$output" == *"- answer-dont-implement — "* ]]
 }
