@@ -14,5 +14,7 @@ summary: What cannot be decided is refused, a refusal says only stop, and a secr
   path checks.
 - A refusal tells the caller to stop, never which check failed or
   whether the thing asked about exists. What went wrong is for the log.
+  A refusal to a signed-in caller also names the field it is about,
+  where the field tells them nothing the refusal does not already say.
 - A secret lives only where the deployment reads it: never in a commit,
   a log line, a failure message, a fixture, a URL or a command line.
