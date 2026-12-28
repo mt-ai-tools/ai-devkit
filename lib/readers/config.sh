@@ -30,20 +30,30 @@ CONFIG_KIND_POOL="pool"
 CONFIG_KIND_WORD="word"
 CONFIG_KIND_NUMBER="number"
 
+# What a kept thing is. A text is read as it stands, and a change to it
+# changes what every session obeys or knows. A working folder is where the
+# kit's parts write as they work.
+CONFIG_KEPT_TEXT="text"
+CONFIG_KEPT_WORKING_FOLDER="working-folder"
+
 # Every key the kit reads, in the order the example lists them, as "<KEY>
-# <kind> <default>"; a word setting then lists the other words it may be.
-# This is the defaults' one home; the shipped example repeats them for the
-# operator to copy, and a test keeps the two equal.
+# <kind> <default>"; a kept setting names whether it is a text or a working
+# folder before its default, and a word setting lists the other words it may
+# be after it. This is the defaults' one home; the shipped example repeats
+# them for the operator to copy, and a test keeps the two equal.
 CONFIG_SETTINGS=(
-  "AIDK_RULES $CONFIG_KIND_KEPT {ai-devkit}/presets/rules"
-  "AIDK_SHAPES $CONFIG_KIND_KEPT {ai-devkit}/presets/shapes"
-  "AIDK_CONVENTIONS $CONFIG_KIND_KEPT aidk-conventions"
-  "AIDK_PLANS $CONFIG_KIND_KEPT aidk-plans"
-  "AIDK_REVIEW $CONFIG_KIND_KEPT aidk-review"
-  "AIDK_ORGANIZER $CONFIG_KIND_KEPT aidk-organizer"
+  "AIDK_RULES $CONFIG_KIND_KEPT $CONFIG_KEPT_TEXT {ai-devkit}/presets/rules"
+  "AIDK_SHAPES $CONFIG_KIND_KEPT $CONFIG_KEPT_TEXT {ai-devkit}/presets/shapes"
+  "AIDK_CONVENTIONS $CONFIG_KIND_KEPT $CONFIG_KEPT_TEXT aidk-conventions"
+  "AIDK_MEMORY $CONFIG_KIND_KEPT $CONFIG_KEPT_TEXT aidk-memory"
+  "AIDK_PLANS $CONFIG_KIND_KEPT $CONFIG_KEPT_WORKING_FOLDER aidk-plans"
+  "AIDK_REVIEW $CONFIG_KIND_KEPT $CONFIG_KEPT_WORKING_FOLDER aidk-review"
+  "AIDK_ORGANIZER $CONFIG_KIND_KEPT $CONFIG_KEPT_WORKING_FOLDER aidk-organizer"
   "AIDK_VERSION_CONTROL_COPIES $CONFIG_KIND_POOL ../aidk-copies"
   "AIDK_VERSION_CONTROL_AFTER_COPY $CONFIG_KIND_COMMAND aidk-after-copy"
   "AIDK_VERSION_CONTROL_SUB_REPOSITORIES $CONFIG_KIND_WORD pinned default-branch"
+  "AIDK_WORKPLACE $CONFIG_KIND_WORD shared spread"
+  "AIDK_WORKPLACE_PUSH $CONFIG_KIND_COMMAND {ai-devkit}/version-control/bin/push-main.sh"
   # A lock is held for a write and a local commit, never for the network, so
   # for seconds at most; the wait is many times that, for a loaded machine.
   "AIDK_LOCK_WAIT_SECONDS $CONFIG_KIND_NUMBER 30"
@@ -150,8 +160,21 @@ config_default_of() {
   local row key kind rest
   row="$(config_row_for "$1")" || return 1
   read -r key kind rest <<<"$row"
-  [ "$kind" = "$CONFIG_KIND_WORD" ] && rest="${rest%% *}"
+  case "$kind" in
+    "$CONFIG_KIND_WORD") rest="${rest%% *}" ;;
+    "$CONFIG_KIND_KEPT") rest="${rest#* }" ;;
+  esac
   printf '%s\n' "$rest"
+}
+
+# What a kept setting's thing is: one of the CONFIG_KEPT_ words; nothing for
+# a setting of another kind.
+config_kept_role_of() {
+  local row key kind role rest
+  row="$(config_row_for "$1")" || return 1
+  read -r key kind role rest <<<"$row"
+  [ "$kind" = "$CONFIG_KIND_KEPT" ] || return 0
+  printf '%s\n' "$role"
 }
 
 # The words a word setting takes, its default first, one per line; nothing
@@ -336,7 +359,7 @@ find_config_settings() {
 # that does not exist is always a default. The rows are handed back only once
 # every key has passed, so a refusal never leaves a caller holding half a list.
 list_config_values() {
-  local root settings row key kind found number value rows=""
+  local root settings row key kind form found number value rows=""
   root="$(get_project_root)" || return 1
   settings="$(find_config_settings "$root/$CONFIG_FILE_NAME")" || return 1
   for row in "${CONFIG_SETTINGS[@]}"; do
@@ -350,7 +373,8 @@ list_config_values() {
       number=""
       value="$(config_default_of "$key")"
     fi
-    if [ "$(config_form_of "$kind")" = path ]; then
+    form="$(config_form_of "$kind")"
+    if [ "$form" = path ]; then
       value="$(resolve_config_value "$value" "$KIT_PROJECT_KIT_DIR" "$root")"
       if [ -n "$number" ] && [ ! -e "$value" ]; then
         config_path_missing_note "$number" "$key" "$value" >&2

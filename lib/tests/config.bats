@@ -113,12 +113,15 @@ default_values() {
     "AIDK_RULES${us}kept$us$kit/presets/rules" \
     "AIDK_SHAPES${us}kept$us$kit/presets/shapes" \
     "AIDK_CONVENTIONS${us}kept$us$project/aidk-conventions" \
+    "AIDK_MEMORY${us}kept$us$project/aidk-memory" \
     "AIDK_PLANS${us}kept$us$project/aidk-plans" \
     "AIDK_REVIEW${us}kept$us$project/aidk-review" \
     "AIDK_ORGANIZER${us}kept$us$project/aidk-organizer" \
     "AIDK_VERSION_CONTROL_COPIES${us}pool$us$project/../aidk-copies" \
     "AIDK_VERSION_CONTROL_AFTER_COPY${us}command$us$project/aidk-after-copy" \
     "AIDK_VERSION_CONTROL_SUB_REPOSITORIES${us}word${us}pinned" \
+    "AIDK_WORKPLACE${us}word${us}shared" \
+    "AIDK_WORKPLACE_PUSH${us}command$us$kit/version-control/bin/push-main.sh" \
     "AIDK_LOCK_WAIT_SECONDS${us}number${us}30"
 }
 
@@ -158,7 +161,7 @@ default_values() {
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "AIDK_RULES${us}kept$us$project/docs/agent-rules" ]
   [ "${lines[1]}" = "AIDK_SHAPES${us}kept$us$kit/presets/shapes" ]
-  [ "${#lines[@]}" -eq 10 ]
+  [ "${#lines[@]}" -eq 13 ]
 }
 
 @test "a path beginning with a slash is taken as written" {
@@ -401,6 +404,38 @@ default_values() {
   run get_config_word AIDK_VERSION_CONTROL_SUB_REPOSITORIES
   [ "$status" -eq 0 ]
   [ "$output" = "pinned" ]
+}
+
+@test "how sessions work is shared by default, and takes spread" {
+  run get_config_word AIDK_WORKPLACE
+  [ "$status" -eq 0 ]
+  [ "$output" = "shared" ]
+  printf 'AIDK_WORKPLACE=spread\n' >"$config"
+  run get_config_word AIDK_WORKPLACE
+  [ "$status" -eq 0 ]
+  [ "$output" = "spread" ]
+  printf 'AIDK_WORKPLACE=shared\n' >"$config"
+  run get_config_word AIDK_WORKPLACE
+  [ "$status" -eq 0 ]
+  [ "$output" = "shared" ]
+}
+
+# Which kept things are texts and which are working folders decides whose
+# edits wait for the operator, so each is pinned here rather than read back.
+@test "each kept setting is a text or a working folder" {
+  for key in AIDK_RULES AIDK_SHAPES AIDK_CONVENTIONS AIDK_MEMORY; do
+    run config_kept_role_of "$key"
+    [ "$status" -eq 0 ]
+    [ "$output" = "text" ]
+  done
+  for key in AIDK_PLANS AIDK_REVIEW AIDK_ORGANIZER; do
+    run config_kept_role_of "$key"
+    [ "$status" -eq 0 ]
+    [ "$output" = "working-folder" ]
+  done
+  run config_kept_role_of AIDK_WORKPLACE_PUSH
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
 }
 
 @test "a word a setting does not take is refused, naming line, key and words" {
