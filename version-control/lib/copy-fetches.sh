@@ -38,7 +38,12 @@ fetch_origin() {
 fetch_sub_repositories() {
   local log="$1" repo="$2" prefix="$3" parts path what label i=0 running=0 failed=""
   shift 3
-  parts="$(mktemp -d "$log.fetches.XXXXXX")" || fail_copy "$log" copy_fetch_files_note "$log"
+  # The files' folder lies beside the copies and begins with a dot, which no
+  # copy's name may. Named any other way, a sweep that another take runs
+  # meanwhile reads it as a copy that a make cut short, and removes it while
+  # the fetches still write into it.
+  parts="$(mktemp -d -- "$(dirname -- "$log")/.$(basename -- "$log").fetches.XXXXXX")" ||
+    fail_copy "$log" copy_fetch_files_note "$log"
   for path in "$@"; do
     fetch_into "$repo/$path" "$parts/$i" &
     running=$((running + 1))

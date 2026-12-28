@@ -23,7 +23,10 @@ write_copy_record() {
   done
   text="$(to_copy_record_text "$project" "$program" "$changed" "$@")" || return 1
   record="$(copy_record_path "$copy")"
-  written="$(mktemp -- "$record.XXXXXX")" || return 1
+  # The file written lies beside the copies and begins with a dot, which no
+  # copy's name may. Named any other way, a sweep that a take runs meanwhile
+  # reads it as a copy that a make cut short, and removes it before the rename.
+  written="$(mktemp -- "$(dirname -- "$record")/.$(basename -- "$record").XXXXXX")" || return 1
   if ! printf '%s\n' "$text" >"$written" || ! mv -f -- "$written" "$record"; then
     rm -f -- "$written"
     return 1

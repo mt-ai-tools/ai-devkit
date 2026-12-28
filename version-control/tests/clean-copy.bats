@@ -3,7 +3,8 @@ bats_require_minimum_version 1.5.0
 # Behavior tests for the clean copies' command: a take, a list, a free of
 # whatever a copy holds, the frees refused, the after-copy command, a failed
 # make that leaves no copy and says no url, two takes at once, and the sweep
-# a take runs first.
+# a take runs first, which leaves alone what another take's make writes beside
+# the copies.
 #
 # Each test builds a throwaway project with a bare origin of its own and one
 # sub-repository mounted by a relative url, both pushed, and lays the kit's
@@ -266,6 +267,43 @@ start_running_program() {
   stands "$clean/runs"
   stands "$clean/unnamed"
   stands "$clean/next"
+}
+
+# Puts a stand-in for the program named first on the PATH. The first time the
+# stand-in's arguments match the pattern given, it runs a take for another
+# holder, whose sweep runs then, before it runs the real program.
+sweep_when_called() {
+  local program="$1" pattern="$2" real
+  real="$(command -v "$program")"
+  mkdir -p "$top/stand-ins"
+  # shellcheck disable=SC2016 # The stand-in's own bash expands these.
+  {
+    printf '#!%s\n' "$bash_program"
+    printf 'if [[ "$*" == %s ]] && mkdir %q 2>/dev/null; then\n' "$pattern" "$top/swept"
+    printf '  %q take other >/dev/null 2>&1\n' "$script"
+    printf 'fi\n'
+    printf 'exec %q "$@"\n' "$real"
+  } >"$top/stand-ins/$program"
+  chmod +x "$top/stand-ins/$program"
+  export PATH="$top/stand-ins:$PATH"
+}
+
+@test "a sweep while a take fetches its sub-repositories leaves the take whole" {
+  sweep_when_called git "*/s1/mods/one\ fetch\ *"
+  clean_copy take s1
+  [ "$status" -eq 0 ]
+  [ -d "$top/swept" ]
+  stands "$clean/s1"
+  stands "$clean/other"
+}
+
+@test "a sweep while a take writes its record leaves the take whole" {
+  sweep_when_called mv "*\ $clean/s1.record"
+  clean_copy take s1
+  [ "$status" -eq 0 ]
+  [ -d "$top/swept" ]
+  stands "$clean/s1"
+  stands "$clean/other"
 }
 
 @test "a holder whose name would lie at a copy's log or record is refused" {
