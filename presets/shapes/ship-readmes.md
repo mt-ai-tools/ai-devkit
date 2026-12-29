@@ -6,6 +6,8 @@ summary: Every block that ships on its own ships a README saying what it is and 
 
 # Ship READMEs
 
+- A README holds only what hurts when it is missing. What the code
+  already shows stays out.
 - The opening is a noun phrase stating the block's role — not what it is like,
   not what it does. Coarse enough to stay true as the block grows.
 - Then where it stops: what it does not depend on, know, or own. Write only
