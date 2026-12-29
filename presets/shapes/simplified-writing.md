@@ -25,7 +25,9 @@ what the reader can do.
 - One word has one meaning, and one thing has one name.
 - Prose about code calls a thing by its plain kind — a button, a dialog, a
   list — and keeps that one word for it, never a synonym and never its
-  identifier.
+  identifier. The word is the one the industry uses — an API, an
+  endpoint, a consumer, an entry point — never one coined for the
+  project.
 - Every word carries information. Padding goes, and so does what an
   earlier sentence already says.
 - Keep every word that says who acts, on what, and which one. A reader
