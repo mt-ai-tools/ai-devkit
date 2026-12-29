@@ -19,8 +19,10 @@ summary: Every block that ships on its own ships a README saying what it is and 
   what holds for its parts in general, never a list of them.
 - Never the workings of one piece of code: that is a why-comment beside it.
 - A claim the code does not show is left out rather than guessed.
-- Where a block does nothing until something is supplied, the same line says
-  what it needs — the kind of thing, never where to find it.
+- Where a block does nothing until something is supplied that its code
+  cannot demand, such as a database role made outside it or another block
+  mounted first, the same line says what it needs — the kind of thing, never
+  where to find it.
 - `## Develop` closes with the commands the project is run by, written exactly
   as they are typed. A block with nothing to run omits the section.
 - Nothing else: no inventory, no history. One exception: a fact recorded
