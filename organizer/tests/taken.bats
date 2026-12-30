@@ -85,3 +85,16 @@ setup() {
   expected="$(refuse_places_unreadable_note frozen-account)"
   [ "$stderr" = "$expected" ]
 }
+
+@test "a taken draft works nowhere yet: listed, holding no path" {
+  # A draft has no places until it is written out as a brief; the session
+  # holding it writes the brief, and changes no path the others ask about.
+  draft p2-required loose-idea "Loose."
+  mark loose-idea session-3 "$now"
+  run organizer taken
+  [ "$status" -eq 0 ]
+  [ "$output" = "file-trash"$'\t'"session-1"$'\n'"frozen-account"$'\t'"session-2"$'\n'"loose-idea"$'\t'"session-3" ]
+  run organizer taken monoframe/mf-users/src/a.ts
+  [ "$status" -eq 0 ]
+  [ "$output" = "frozen-account"$'\t'"session-2" ]
+}

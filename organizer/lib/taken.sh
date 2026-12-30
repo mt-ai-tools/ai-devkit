@@ -23,7 +23,9 @@
 # change a path, and a brief left out of the answer reads as nobody working
 # there. A path that leaves the root is refused too, since no brief can name
 # one. A mark whose brief is gone is left out: it names no places, so nothing
-# is worked on there, and the check already shows it as a problem.
+# is worked on there, and the check already shows it as a problem. A taken
+# draft is listed with no places: it has none until it is written out as a
+# brief, and the session writing it changes only the brief.
 list_taken_briefs() {
   local plans="$1" marks="$2" path rows row held name places table=""
   local -A held_by fields
@@ -38,6 +40,10 @@ list_taken_briefs() {
     parse_brief_row "$row" fields || return 1
     name="${fields[name]}"
     [ -n "$name" ] && [ -n "${held_by[$name]+held}" ] || continue
+    if is_draft_value "${fields[$DRAFT_FIELD]}"; then
+      table+="$name$HEADER_US${held_by[$name]}$HEADER_US"$'\n'
+      continue
+    fi
     if ! parse_flow_list "${fields[touches]}" >/dev/null || ! parse_flow_list "${fields[creates]}" >/dev/null; then
       refuse_places_unreadable_note "$name" >&2
       return 1
