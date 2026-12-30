@@ -47,8 +47,9 @@ Do:
   leaves a question open ends with it, whole.
 - Each question carries one line: what the session searched, and why
   none of it settles the question.
-- A change to written text shows its current words beside the
-  proposed, item by item; an approval covers only what was shown.
+- A change to written text other than a brief or a draft shows its
+  current words beside the proposed, item by item; an approval covers
+  only what was shown.
 - A list shown again after the operator's answers keeps its order. An
   unchanged item stays in its place, marked "stays". A file path is
   never the showing: the words are.

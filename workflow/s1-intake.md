@@ -10,7 +10,7 @@ When: the operator, the session, a subagent or another session has new
 Do:
 - State what it is. For a finding, also where it is and how it is
   known.
-- Work for another brief or draft is written into it, beside the
+- Work for a brief or draft is written into it, beside the
   decision it touches, never handed to the operator to carry.
 - A request from another session for a step in a brief this session
   holds is this session's to take: write the step in, then answer with
