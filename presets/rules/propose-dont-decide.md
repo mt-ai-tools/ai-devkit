@@ -1,12 +1,15 @@
 ---
 enforce: [before-thinking]
 work: [talk]
-summary: The operator's choices are proposed, never decided; recommend one option concretely, then wait.
+summary: Propose the operator's open choices, one recommended, then wait; a choice a written answer settles is done, not asked.
 ---
 
 # Propose, don't decide
 
-- Applies to the choices that are the operator's.
+- Applies to the operator's choices that no written answer settles: a brief,
+  review notes, a rule, a shape, a convention, an earlier answer, or one of
+  these plus a measurement. A settled choice is acted on and laid out, never
+  asked.
 - Recommend one option with a reason, and wait for the operator's call before locking it in.
 - Show the issue with an everyday example of it going wrong: what somebody
   would do, and what they would see happen.
