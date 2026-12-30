@@ -94,14 +94,16 @@ get_committed_module_url() {
   printf '%s\n' "${urls[$wanted]}"
 }
 
-# Prints the commit that the repository's checked-out commit pins at the path.
-# Status 1, printing nothing, where the path is not a pinned sub-repository.
-# Only an exact entry of the tree counts, so a path read from the committed
-# file never reaches outside the repository.
+# Prints the commit that the repository's commit pins at the path: the commit
+# given third, else the checked-out one. Status 1, printing nothing, where the
+# path is not a pinned sub-repository, or the commit cannot be read. Only an
+# exact entry of the tree counts, so a path read from the committed file never
+# reaches outside the repository.
 read_pinned_commit() {
-  local - repo="$1" path="$2" entry meta
+  # An empty commit given is refused, never read as the checked-out one.
+  local - repo="$1" path="$2" commit="${3-HEAD}" entry meta
   set -o pipefail
-  entry="$(git -C "$repo" ls-tree -z HEAD -- "$path" 2>/dev/null | tr '\0' '\n')" || return 1
+  entry="$(git -C "$repo" ls-tree -z "$commit^{commit}" -- "$path" 2>/dev/null | tr '\0' '\n')" || return 1
   [[ "$entry" != *$'\n'* ]] || return 1
   meta="${entry%%$'\t'*}"
   [ "${entry#*$'\t'}" = "$path" ] || return 1
