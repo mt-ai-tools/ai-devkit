@@ -5,13 +5,16 @@ description: Recording and sorting new work: ideas, requests and findings.
 # Intake
 
 ## Recording new work
-When: the operator, the session or a subagent has new work: an idea,
-  a request or a finding.
+When: the operator, the session, a subagent or another session has new
+  work: an idea, a request or a finding.
 Do:
 - State what it is. For a finding, also where it is and how it is
   known.
 - Work for another brief or draft is written into it, beside the
   decision it touches, never handed to the operator to carry.
+- A request from another session for a step in a brief this session
+  holds is this session's to take: write the step in, then answer with
+  the step's number.
 
 ## Findings from subagents
 When: a subagent finds something outside its job.
