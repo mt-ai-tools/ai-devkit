@@ -42,6 +42,12 @@ hold_copy_make() {
   printf '%s\n' "$text"
 }
 
+# The standing hold's text on the copy's name in the kind's folder. Takes the
+# folder and the name. Status 1, printing nothing, where the name is free.
+read_copy_make_hold() {
+  read_hold "$1/$COPY_MAKE_HOLDS" "$2"
+}
+
 # Gives the hold back. Takes the folder, the name and the hold's text.
 release_copy_make() {
   remove_hold "$1/$COPY_MAKE_HOLDS" "$1/$COPY_MAKE_LOCKS" "$2" "$3"
