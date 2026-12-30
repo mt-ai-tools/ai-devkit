@@ -26,6 +26,9 @@ follows both. Where either can't be told without a search, the line says
 ## Asking the operator
 When: decisions.md gives a choice to the operator.
 Do:
+- Each question opens with one line: the choice left to make, and the row
+  of decisions.md that gives it to the operator. If that line cannot be
+  written, don't ask: act, then report.
 - Send up to 4 questions per message.
 - Put each question whole in the message, every time it is asked, a
   repeat included: the question; the situation, with an everyday
@@ -59,6 +62,9 @@ Do:
 Don't:
 - Don't ask the operator about a choice decisions.md leaves to the
   agents.
+- Don't end a message with a request for a go on decided work. Do the
+  work, then report.
+- Asked for questions when none is open, answer: none open.
 - Don't ask about a case that an answer written in the work's brief or
   draft already covers, at any stage: the brief, its approval or its
   build. Apply that answer to every case it covers, and lay the
