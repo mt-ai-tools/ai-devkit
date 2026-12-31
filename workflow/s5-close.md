@@ -117,6 +117,14 @@ When: a brief or draft is finished, or the session has nothing left to
 Do:
 - The session reads this file whole and does every section above that
   applies and isn't done yet.
+- A session that waits for work another session is doing now stays
+  open. It tells the operator what it waits for, and from which
+  session.
+- Where nobody is doing that work, the session warns the operator:
+  what it waits for, that nobody has taken it, and what is lost or
+  left behind if the session ends. It asks whether to build that work
+  here, stay open or end, and the operator decides. On "end", it first
+  writes the wait into its brief's `after` list.
 - Before it says it can end, the session lists every brief and draft
   it leaves behind, from the organizer's left command: how far each
   got (written, taken, steps built of all) and in which session.
