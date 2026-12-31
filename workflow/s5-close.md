@@ -112,8 +112,11 @@ Don't:
   that note measured the conversation the compaction replaced.
 
 ## Ending a session
-When: a brief or draft is finished.
+When: a brief or draft is finished, or the session has nothing left to
+  do.
 Do:
+- The session reads this file whole and does every section above that
+  applies and isn't done yet.
 - Before it says it can end, the session lists every brief and draft
   it leaves behind, from the organizer's left command: how far each
   got (written, taken, steps built of all) and in which session.
@@ -121,10 +124,11 @@ Do:
   names it and its next step. The operator decides whether the
   session builds it or ends.
 - The session ends its report with "It's safe to close this
-  session." only when everything it changed is committed, every
-  leftover is written down, no command it started is still running,
-  and every review it started has finished with nothing it found left
-  open; where any is not so, it says which instead. Reviews are named
-  as the ones it started, so a session never runs rounds nobody asked
-  for just to say it. It judges this alone: in a shared checkout no
-  code can tell whose uncommitted changes are whose.
+  session." only when everything it changed is committed, every small
+  find is fixed, every bigger one has the operator's answer, no
+  command it started is still running, and every review it started has
+  finished with nothing it found left open; where any is not so, it
+  says which instead. Reviews are named as the ones it started, so a
+  session never runs rounds nobody asked for just to say it. It judges
+  this alone: in a shared checkout no code can tell whose uncommitted
+  changes are whose.
