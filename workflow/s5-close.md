@@ -106,6 +106,8 @@ Do:
 Don't:
 - The session says it once for each note: the operator may choose to
   go on.
+- The session doesn't give the line where nothing is left for it to
+  do: it follows "Ending a session" instead.
 - The session doesn't act on a note from before the last compaction:
   that note measured the conversation the compaction replaced.
 
