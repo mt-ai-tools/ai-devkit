@@ -58,4 +58,12 @@ Layout serves a reader who takes the text in at a glance:
 - Reasoning that runs from one sentence to the next stays a paragraph.
 - Text that reads as separate facts becomes a list, or one line each.
 - Facts that belong together share a line.
+- Several things compared on the same two or more questions become a
+  table: one row for each thing, one column for each question.
+- A cell holds a word, a phrase or a short sentence. A reason that
+  belongs to one row stays in that row.
+- A reason that covers several rows stands in a line under the table.
+- Facts that need more than a short sentence in a cell stay lines of
+  prose.
+- One question across several things is a list, not a table.
 - A line wraps before it grows too long to read in one sweep.
