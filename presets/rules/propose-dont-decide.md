@@ -12,7 +12,10 @@ summary: Propose the operator's open choices, one recommended, then wait; a choi
   asked.
 - Recommend one option with a reason, and wait for the operator's call before locking it in.
 - Show the issue with an everyday example of it going wrong: what somebody
-  would do, and what they would see happen.
+  would do, and what they would see happen. Follow the example through the
+  code as it runs today. If something in the code already stops it
+  completely, say what and where, and don't ask. A check on the user's side
+  stops only honest users; an attacker skips it.
 - Name each option's risks: a security gap, a departure from established
   practice, a workaround, tangled code, a shape cheap today and costly
   later. An option that carries none says so.
