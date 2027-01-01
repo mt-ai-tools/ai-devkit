@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Claude Code UserPromptSubmit hook — the thin orchestrator for turn-start.
 #
-# It wires four concerns and holds none of their logic:
+# It wires five concerns and holds none of their logic:
 #   1. digest      — put the approach rules and shapes in front of the model
 #                    before it plans.
 #   2. conventions — name where the written ones live, so they are followed
 #                    rather than rediscovered.
-#   3. workflow    — index the kit's workflow, so the stage at hand is read.
-#   4. question    — close with the rule for a question turn, so it is the last
+#   3. guidance    — name where the written defaults live, so a builder reads
+#                    them before it builds.
+#   4. workflow    — index the kit's workflow, so the stage at hand is read.
+#   5. question    — close with the rule for a question turn, so it is the last
 #                    thing read before the prompt.
 #
-# All four are advice. Nothing here blocks on what the prompt says, and that
+# All five are advice. Nothing here blocks on what the prompt says, and that
 # is deliberate: a stage that acted on a guess about what the operator meant
 # would block work they asked for. The one refusal below is about this hook's
 # own job, never about the prompt.
@@ -59,6 +61,7 @@ tool_root="$(cd "$here/.." && pwd)"
 . "$tool_root/lib/refusal.sh"
 . "$tool_root/lib/entries-dir.sh"
 . "$tool_root/lib/conventions-dir.sh"
+. "$tool_root/lib/guidance-dir.sh"
 
 [ -t 0 ] || cat >/dev/null
 
@@ -70,11 +73,14 @@ tool_root="$(cd "$here/.." && pwd)"
 rules_from="$(rules_dir)"
 shapes_from="$(shapes_dir)"
 conventions_from="$(conventions_dir)"
+guidance_from="$(guidance_dir)"
 workflow_from="$(cd "$tool_root/.." && pwd)/workflow"
 
 "$tool_root/steps/entries-digest.sh" "$rules_from" "$shapes_from"
 
 "$tool_root/steps/conventions-pointer.sh" "$conventions_from"
+
+"$tool_root/steps/guidance-pointer.sh" "$guidance_from"
 
 "$tool_root/steps/workflow-index.sh" "$workflow_from"
 

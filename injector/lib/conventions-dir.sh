@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Where the conventions collection lives, and which files count as entries — in
-# one place, so the stages cannot drift on either. Sourced, never executed.
-. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/collection.sh"
+# Where the conventions collection lives — in one place, so the stages cannot
+# drift on it. Which files count as its entries is the collection reader's to
+# say. Sourced, never executed.
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/config.sh"
 
 # Where the collection lives is the project's to say, through the kit's
@@ -12,12 +12,4 @@
 # with the reader's own reason, and a caller must let that failure end it.
 conventions_dir() {
 	get_config_path AIDK_CONVENTIONS
-}
-
-# True if the directory holds any entries at all. An empty one is a collection
-# that has not been started yet, and pointing an agent at it would promise
-# conventions that aren't there. Answered as the collection reader answers it:
-# a folder that cannot be listed is a status of its own, never "empty".
-has_convention_entries() {
-	collection_has_entries "$1"
 }
