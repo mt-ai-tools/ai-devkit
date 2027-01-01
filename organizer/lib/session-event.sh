@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What the organizer's session hooks read from an event: the session it
+# What the organizer's turn hook reads from an event: the session it
 # belongs to, and nothing else. Needs jq, for the reason the skill's hook does:
 # an event is JSON written by Claude Code, and parsing it by hand is how an
 # escaped character slips through. Sourced, never executed.
