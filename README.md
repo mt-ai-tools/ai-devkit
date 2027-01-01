@@ -19,6 +19,9 @@ holds.
 - The conventions: the project's written conventions, one per file, named
   for the convention. What an entry holds is the shapes' to say. A README
   there is not an entry. A project may have none.
+- The guidance: the project's written guidance, one topic per file. An
+  entry says what a builder does by default, and is never a law. A
+  README there is not an entry. A project may have none.
 - The plans: the briefs and drafts the organizer keeps, in one folder
   per level of the kit's, made by hand. Worth keeping in version
   control.

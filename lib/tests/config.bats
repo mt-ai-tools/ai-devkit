@@ -113,6 +113,7 @@ default_values() {
     "AIDK_RULES${us}kept$us$kit/presets/rules" \
     "AIDK_SHAPES${us}kept$us$kit/presets/shapes" \
     "AIDK_CONVENTIONS${us}kept$us$project/aidk-conventions" \
+    "AIDK_GUIDANCE${us}kept$us$project/aidk-guidance" \
     "AIDK_MEMORY${us}kept$us$project/aidk-memory" \
     "AIDK_PLANS${us}kept$us$project/aidk-plans" \
     "AIDK_REVIEW${us}kept$us$project/aidk-review" \
@@ -161,7 +162,7 @@ default_values() {
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "AIDK_RULES${us}kept$us$project/docs/agent-rules" ]
   [ "${lines[1]}" = "AIDK_SHAPES${us}kept$us$kit/presets/shapes" ]
-  [ "${#lines[@]}" -eq 13 ]
+  [ "${#lines[@]}" -eq 14 ]
 }
 
 @test "a path beginning with a slash is taken as written" {
@@ -423,7 +424,7 @@ default_values() {
 # Which kept things are texts and which are working folders decides whose
 # edits wait for the operator, so each is pinned here rather than read back.
 @test "each kept setting is a text or a working folder" {
-  for key in AIDK_RULES AIDK_SHAPES AIDK_CONVENTIONS AIDK_MEMORY; do
+  for key in AIDK_RULES AIDK_SHAPES AIDK_CONVENTIONS AIDK_GUIDANCE AIDK_MEMORY; do
     run config_kept_role_of "$key"
     [ "$status" -eq 0 ]
     [ "$output" = "text" ]

@@ -46,6 +46,7 @@ lists() {
     locked_waiting CLAUDE.md
     shared_waiting aidk-config.env
     shared_waiting aidk-conventions
+    shared_waiting aidk-guidance
     shared_waiting aidk-memory
     shared_free aidk-plans
     shared_free aidk-review
@@ -67,6 +68,7 @@ lists() {
     locked_waiting scripts/push.sh
     shared_waiting aidk-config.env
     shared_waiting aidk-conventions
+    shared_waiting aidk-guidance
     shared_waiting aidk-memory
     shared_free aidk-plans
     shared_free aidk-review
@@ -110,6 +112,7 @@ lists() {
     shared_waiting aidk-config.env
     shared_waiting agent-rules
     shared_waiting aidk-conventions
+    shared_waiting aidk-guidance
     shared_waiting aidk-memory
     shared_free aidk-review
     shared_free aidk-organizer
