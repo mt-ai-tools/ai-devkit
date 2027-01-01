@@ -270,7 +270,7 @@ refuse_no_kept_brief_note() {
   printf 'No brief named %s stands in the briefs folder, and git tracks none, so nothing was committed.\n' "$1"
 }
 
-# The collection's word, "convention" or "guidance", names its folder.
+# The folder's name, "conventions" or "guidance", names the collection's folder.
 refuse_no_entry_note() {
   printf '"%s" is no file of the %s folder %s, so nothing was committed.\n' "$1" "$2" "$3"
 }

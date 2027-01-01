@@ -191,12 +191,12 @@ case "$command" in
   convention)
     [ "$#" -ge 2 ] || usage
     conventions="$(get_config_path AIDK_CONVENTIONS)"
-    run_organizer_action collection_action "$conventions" convention "$root" "$@"
+    run_organizer_action collection_action "$conventions" conventions convention "$root" "$@"
     ;;
   guidance)
     [ "$#" -ge 2 ] || usage
     guidance="$(get_config_path AIDK_GUIDANCE)"
-    run_organizer_action collection_action "$guidance" guidance "$root" "$@"
+    run_organizer_action collection_action "$guidance" guidance guidance "$root" "$@"
     ;;
   setting)
     [ "$#" -eq 1 ] || usage

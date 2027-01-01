@@ -145,19 +145,19 @@ commit_brief_names() {
 }
 
 # Commits the files named of a collection, as commit_record_paths does. Takes
-# the collection's folder, its word, the root, the subject, then the names,
-# each the name of a file directly in the folder, without its `.md`, and
+# the collection's folder, the folder's name, the root, the subject, then the
+# names, each the name of a file directly in the folder, without its `.md`, and
 # already judged by refuse_unknown_entry. A collection's folder outside the
 # project's repository is not committed, said on stderr, status 0.
 commit_entry_paths() {
-  local folder="$1" word="$2" root="$3" subject="$4" within status=0 name names
+  local folder="$1" folder_name="$2" root="$3" subject="$4" within status=0 name names
   local -a paths=()
   shift 4
   names="$(format_record_names "$@")"
   within="$(find_folder_within "$folder" "$root")" || status=$?
   case "$status" in
     0) ;;
-    1) commit_collection_outside_note "$names" "$word" >&2; return 0 ;;
+    1) commit_collection_outside_note "$names" "$folder_name" >&2; return 0 ;;
     *) commit_failed_note "$names" >&2; return 1 ;;
   esac
   for name in "$@"; do

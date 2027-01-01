@@ -208,7 +208,7 @@ records_state() {
 
   run --separate-stderr organizer convention "Names" names no-such-entry
   [ "$status" -eq 1 ]
-  expected="$(refuse_no_entry_note no-such-entry convention "$conventions")"
+  expected="\"no-such-entry\" is no file of the conventions folder $conventions, so nothing was committed."
   [ "$stderr" = "$expected" ]
   actual="$(head_commit)"
   [ "$actual" = "$before" ]
@@ -223,15 +223,15 @@ records_state() {
 
   run --separate-stderr organizer convention "Leaves" ../aidk-plans/p2-required/file-trash
   [ "$status" -eq 1 ]
-  expected="$(refuse_no_entry_note ../aidk-plans/p2-required/file-trash convention "$conventions")"
+  expected="$(refuse_no_entry_note ../aidk-plans/p2-required/file-trash conventions "$conventions")"
   [ "$stderr" = "$expected" ]
   run --separate-stderr organizer convention "Leaves" drafts/../../aidk-plans/p2-required/file-trash
   [ "$status" -eq 1 ]
-  expected="$(refuse_no_entry_note drafts/../../aidk-plans/p2-required/file-trash convention "$conventions")"
+  expected="$(refuse_no_entry_note drafts/../../aidk-plans/p2-required/file-trash conventions "$conventions")"
   [ "$stderr" = "$expected" ]
   run --separate-stderr organizer convention "Leaves" linked
   [ "$status" -eq 1 ]
-  expected="$(refuse_no_entry_note linked convention "$conventions")"
+  expected="$(refuse_no_entry_note linked conventions "$conventions")"
   [ "$stderr" = "$expected" ]
   actual="$(head_commit)"
   [ "$actual" = "$before" ]
