@@ -21,6 +21,6 @@ summary: A convention entry is the most general shape the project settled, state
 - A proposed entry is its exact final text, one demand per line, each
   line already held to the bar above. What misses the bar is not
   proposed.
-- A guidance entry is held to every line above but that one. It forbids
-  nothing: it says what a builder does by default, where nothing written
-  says otherwise.
+- A guidance entry is held to every line above but the one on
+  forbidding. It forbids nothing: it says what a builder does by
+  default, where nothing written says otherwise.
