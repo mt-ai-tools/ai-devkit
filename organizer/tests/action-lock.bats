@@ -162,9 +162,10 @@ project_state() {
   [ "$actual" = "$origin_before" ]
 }
 
-@test "a built, a rewrite, a save, a convention and a setting, each with the lock held past the limit, are refused in the organizer's words, with no commit" {
-  mkdir -p "$project/aidk-conventions"
+@test "a built, a rewrite, a save, a convention, a guidance and a setting, each with the lock held past the limit, are refused in the organizer's words, with no commit" {
+  mkdir -p "$project/aidk-conventions" "$project/aidk-guidance"
   printf '# Names\n' >"$project/aidk-conventions/names.md"
+  printf '# Cards\n' >"$project/aidk-guidance/cards.md"
   printf '\n## Steps\n\n1. **Bin.** Built 2026-10-01.\n' >>"$trash"
   printf '# The settings\n' >"$project/aidk-config.env"
   shorten_lock_wait 1
@@ -176,7 +177,7 @@ project_state() {
   before="$(project_state)"
 
   for action in "built file-trash 1" "rewrite file-trash Rewritten" "save Saved file-trash" \
-    "convention Approved names" "setting Set"; do
+    "convention Approved names" "guidance Approved cards" "setting Set"; do
     read -ra words <<<"$action"
     run --separate-stderr organizer "${words[@]}"
     [ "$status" -eq 1 ]

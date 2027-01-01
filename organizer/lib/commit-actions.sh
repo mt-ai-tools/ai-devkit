@@ -9,7 +9,7 @@
 # show only the command line.
 . "$(dirname "${BASH_SOURCE[0]}")/actions.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/steps.sh"
-. "$(dirname "${BASH_SOURCE[0]}")/conventions.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/entries.sh"
 
 # --- Reads.
 
@@ -76,18 +76,20 @@ save_action() {
   commit_asked_briefs "$plans" "$root" "$subject" "$@"
 }
 
-# Commit the conventions' files named, as they stand. Refused, committing
-# nothing, where a name is no file of the conventions folder.
-convention_action() {
-  local conventions="$1" root="$2" message="$3" name names subject status=0
-  shift 3
+# Commit the files named of a collection, the conventions or the guidance, as
+# they stand. Takes the collection's folder, its word, the root, the message,
+# then the names. Refused, committing nothing, where a name is no file of the
+# collection's folder.
+collection_action() {
+  local folder="$1" word="$2" root="$3" message="$4" name names subject status=0
+  shift 4
   refuse_bad_commit_message "$message" || return 1
   for name in "$@"; do
-    refuse_unknown_convention "$conventions" "$name" || return 1
+    refuse_unknown_entry "$folder" "$word" "$name" || return 1
   done
   names="$(format_record_names "$@")"
-  subject="$(commit_convention_subject "$names" "$message")"
-  commit_convention_paths "$conventions" "$root" "$subject" "$@" || status=$?
+  subject="$(commit_collection_subject "$names" "$word" "$message")"
+  commit_entry_paths "$folder" "$word" "$root" "$subject" "$@" || status=$?
   say_unchanged "$status" "$names"
 }
 

@@ -2,9 +2,9 @@
 bats_require_minimum_version 1.5.0
 
 # Behavior tests for the organizer's actions that only commit: a built step, a
-# rewritten brief, a save, a convention and the config file. Each commits the
-# records it names as they stand, writes no file, and refuses what it cannot
-# vouch for with no commit.
+# rewritten brief, a save, a convention, a guidance entry and the config
+# file. Each commits the records it names as they stand, writes no file, and
+# refuses what it cannot vouch for with no commit.
 #
 # Each test runs the organizer's command on a throwaway project.
 
@@ -13,13 +13,15 @@ load project
 setup() {
   setup_project
   conventions="$project/aidk-conventions"
+  guidance="$project/aidk-guidance"
   config="$project/aidk-config.env"
-  mkdir -p "$conventions"
+  mkdir -p "$conventions" "$guidance"
   printf '# Names\n\n- A name says what it holds.\n' >"$conventions/names.md"
+  printf '# Cards\n\n- A card opens with its title.\n' >"$guidance/cards.md"
   brief p2-required file-trash "Trash files." "[]" "[]" "[]"
   brief p2-required sharing "Share files." "[]" "[]" "[]"
   printf '\n## Steps\n\n1. **Bin.** Built 2026-10-01 (the bin).\n2. **Undo.** The undo.\n' >>"$plans/p2-required/file-trash.md"
-  git -C "$project" add --all -- aidk-plans aidk-conventions
+  git -C "$project" add --all -- aidk-plans aidk-conventions aidk-guidance
   git -C "$project" commit --quiet -m "the records"
   trash="$plans/p2-required/file-trash.md"
   trash_path="aidk-plans/p2-required/file-trash.md"
@@ -40,7 +42,7 @@ head_commit() {
 # Every file a session edits and an action of these could change, with its
 # text.
 records_state() {
-  find "$plans" "$conventions" "$config" -type f -print -exec cat {} + 2>/dev/null || true
+  find "$plans" "$conventions" "$guidance" "$config" -type f -print -exec cat {} + 2>/dev/null || true
 }
 
 @test "built commits a brief whose step holds a built mark, leaving every file as it was" {
@@ -189,7 +191,7 @@ records_state() {
   run --separate-stderr organizer convention "Names are short" names
   [ "$status" -eq 0 ]
   actual="$(subject)"
-  expected="$(commit_convention_subject names "Names are short")"
+  expected="$(commit_collection_subject names convention "Names are short")"
   [ "$actual" = "$expected" ]
   changes="$(committed_changes)"
   [ "$changes" = $'M\taidk-conventions/names.md' ]
@@ -206,7 +208,7 @@ records_state() {
 
   run --separate-stderr organizer convention "Names" names no-such-entry
   [ "$status" -eq 1 ]
-  expected="$(refuse_no_convention_note no-such-entry "$conventions")"
+  expected="$(refuse_no_entry_note no-such-entry convention "$conventions")"
   [ "$stderr" = "$expected" ]
   actual="$(head_commit)"
   [ "$actual" = "$before" ]
@@ -221,15 +223,46 @@ records_state() {
 
   run --separate-stderr organizer convention "Leaves" ../aidk-plans/p2-required/file-trash
   [ "$status" -eq 1 ]
-  expected="$(refuse_no_convention_note ../aidk-plans/p2-required/file-trash "$conventions")"
+  expected="$(refuse_no_entry_note ../aidk-plans/p2-required/file-trash convention "$conventions")"
   [ "$stderr" = "$expected" ]
   run --separate-stderr organizer convention "Leaves" drafts/../../aidk-plans/p2-required/file-trash
   [ "$status" -eq 1 ]
-  expected="$(refuse_no_convention_note drafts/../../aidk-plans/p2-required/file-trash "$conventions")"
+  expected="$(refuse_no_entry_note drafts/../../aidk-plans/p2-required/file-trash convention "$conventions")"
   [ "$stderr" = "$expected" ]
   run --separate-stderr organizer convention "Leaves" linked
   [ "$status" -eq 1 ]
-  expected="$(refuse_no_convention_note linked "$conventions")"
+  expected="$(refuse_no_entry_note linked convention "$conventions")"
+  [ "$stderr" = "$expected" ]
+  actual="$(head_commit)"
+  [ "$actual" = "$before" ]
+}
+
+@test "guidance commits the guidance file named, leaving every file as it was" {
+  printf -- '- A card holds one subject.\n' >>"$guidance/cards.md"
+  printf -- '- A convention line not named.\n' >>"$conventions/names.md"
+  before="$(records_state)"
+
+  run --separate-stderr organizer guidance "Cards hold one subject" cards
+  [ "$status" -eq 0 ]
+  actual="$(subject)"
+  expected="$(commit_collection_subject cards guidance "Cards hold one subject")"
+  [ "$actual" = "$expected" ]
+  changes="$(committed_changes)"
+  [ "$changes" = $'M\taidk-guidance/cards.md' ]
+  committed="$(git -C "$project" show HEAD:aidk-guidance/cards.md)"
+  on_disk="$(cat "$guidance/cards.md")"
+  [ "$committed" = "$on_disk" ]
+  actual="$(records_state)"
+  [ "$actual" = "$before" ]
+}
+
+@test "guidance refuses a name that is a file of the conventions folder and not of the guidance folder, with no commit" {
+  printf -- '- A second line.\n' >>"$conventions/names.md"
+  before="$(head_commit)"
+
+  run --separate-stderr organizer guidance "Names" names
+  [ "$status" -eq 1 ]
+  expected="$(refuse_no_entry_note names guidance "$guidance")"
   [ "$stderr" = "$expected" ]
   actual="$(head_commit)"
   [ "$actual" = "$before" ]

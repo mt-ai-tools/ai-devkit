@@ -81,7 +81,7 @@ problem_marks_unreadable_note() {
 # --- Refusals: the operation stops and changes nothing.
 
 refuse_usage_note() {
-  printf 'Usage: list | check | drafts [<level>] | draft <level> <name> <session> <file> (the file holds the summary on its first line, then the text, opening with its "# " title line; nothing is read from stdin) | take <brief> <session> | free <session> | held <session> | taken [<path>...] | left <session> | free-brief <brief> | done <brief> | wait <brief> <on> | waits <brief> | built <brief> <step> | rewrite <brief> <message> | save <message> <brief>... | convention <message> <name>... (a file of the conventions folder, named without its .md) | setting <message> (each message one line) | changed <session>\n'
+  printf 'Usage: list | check | drafts [<level>] | draft <level> <name> <session> <file> (the file holds the summary on its first line, then the text, opening with its "# " title line; nothing is read from stdin) | take <brief> <session> | free <session> | held <session> | taken [<path>...] | left <session> | free-brief <brief> | done <brief> | wait <brief> <on> | waits <brief> | built <brief> <step> | rewrite <brief> <message> | save <message> <brief>... | convention <message> <name>... (a file of the conventions folder, named without its .md) | guidance <message> <name>... (a file of the guidance folder, named without its .md) | setting <message> (each message one line) | changed <session>\n'
 }
 
 refuse_wait_self_note() {
@@ -270,8 +270,9 @@ refuse_no_kept_brief_note() {
   printf 'No brief named %s stands in the briefs folder, and git tracks none, so nothing was committed.\n' "$1"
 }
 
-refuse_no_convention_note() {
-  printf '"%s" is no file of the conventions folder %s, so nothing was committed.\n' "$1" "$2"
+# The collection's word, "convention" or "guidance", names its folder.
+refuse_no_entry_note() {
+  printf '"%s" is no file of the %s folder %s, so nothing was committed.\n' "$1" "$2" "$3"
 }
 
 # --- The lock every action that writes or commits takes.
@@ -290,14 +291,15 @@ commit_done_text_subject() { printf '%s: its last text, before done\n' "$1"; }
 commit_done_subject() { printf '%s: done, and taken out of the briefs that waited on it\n' "$1"; }
 commit_built_subject() { printf '%s: step %s built\n' "$1" "$2"; }
 # The session's own message follows the names and the action. The names
-# given to save and convention come as one argument, joined by the caller.
+# given to save and to a collection come as one argument, joined by the
+# caller; a collection's subject names it by its word.
 commit_rewrite_subject() { printf '%s: rewritten; %s\n' "$1" "$2"; }
 commit_save_subject() { printf '%s: saved; %s\n' "$1" "$2"; }
-commit_convention_subject() { printf '%s: convention saved; %s\n' "$1" "$2"; }
+commit_collection_subject() { printf '%s: %s saved; %s\n' "$1" "$2" "$3"; }
 commit_setting_subject() { printf '%s: setting saved; %s\n' "$1" "$2"; }
 
-# Each names the briefs, the conventions or the config file whose files were
-# not committed. What stands on disk is what an action wrote, or what a
+# Each names the briefs, a collection's entries or the config file whose files
+# were not committed. What stands on disk is what an action wrote, or what a
 # session wrote before an action that only commits.
 commit_ignored_note() {
   printf '%s: not committed, as git ignores where it lies; what stands on disk stays.\n' "$1"
@@ -307,8 +309,8 @@ commit_outside_note() {
   printf '%s: not committed, as the briefs folder lies outside the project'\''s repository; what stands on disk stays.\n' "$1"
 }
 
-commit_conventions_outside_note() {
-  printf '%s: not committed, as the conventions folder lies outside the project'\''s repository; what stands on disk stays.\n' "$1"
+commit_collection_outside_note() {
+  printf '%s: not committed, as the %s folder lies outside the project'\''s repository; what stands on disk stays.\n' "$1" "$2"
 }
 
 commit_git_locked_note() {

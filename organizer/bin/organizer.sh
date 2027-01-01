@@ -40,6 +40,9 @@
 #   convention <message> <name>...
 #                             commit the conventions' files named, each by its
 #                             name in the conventions folder, without its .md
+#   guidance <message> <name>...
+#                             commit the guidance files named, each by its
+#                             name in the guidance folder, without its .md
 #   setting <message>         commit the config file, as it stands
 #   changed <session>         one line for each brief that the session's taken
 #                             briefs name and that changed since its last
@@ -188,7 +191,12 @@ case "$command" in
   convention)
     [ "$#" -ge 2 ] || usage
     conventions="$(get_config_path AIDK_CONVENTIONS)"
-    run_organizer_action convention_action "$conventions" "$root" "$@"
+    run_organizer_action collection_action "$conventions" convention "$root" "$@"
+    ;;
+  guidance)
+    [ "$#" -ge 2 ] || usage
+    guidance="$(get_config_path AIDK_GUIDANCE)"
+    run_organizer_action collection_action "$guidance" guidance "$root" "$@"
     ;;
   setting)
     [ "$#" -eq 1 ] || usage

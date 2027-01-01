@@ -2,9 +2,9 @@
 # The organizer's commits: the shared records an action names, each committed
 # whole as it stands, in the project's repository, and nothing else. A record
 # is a path of the briefs folder that carries the name of a brief, a file of
-# the conventions folder, or the config file. It commits through the
-# version-control part's commit of named paths, and never pushes. Sourced,
-# never executed.
+# a collection's folder, the conventions or the guidance, or the config file.
+# It commits through the version-control part's commit of named paths, and
+# never pushes. Sourced, never executed.
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/git-variables.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/config.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/../../version-control/lib/repository.sh"
@@ -144,20 +144,20 @@ commit_brief_names() {
   return "$status"
 }
 
-# Commits the conventions' files named, as commit_record_paths does. Takes the
-# conventions folder, the root, the subject, then the names, each the name of
-# a file directly in the folder, without its `.md`, and already judged by
-# refuse_unknown_convention. A conventions folder outside the project's
-# repository is not committed, said on stderr, status 0.
-commit_convention_paths() {
-  local conventions="$1" root="$2" subject="$3" within status=0 name names
+# Commits the files named of a collection, as commit_record_paths does. Takes
+# the collection's folder, its word, the root, the subject, then the names,
+# each the name of a file directly in the folder, without its `.md`, and
+# already judged by refuse_unknown_entry. A collection's folder outside the
+# project's repository is not committed, said on stderr, status 0.
+commit_entry_paths() {
+  local folder="$1" word="$2" root="$3" subject="$4" within status=0 name names
   local -a paths=()
-  shift 3
+  shift 4
   names="$(format_record_names "$@")"
-  within="$(find_folder_within "$conventions" "$root")" || status=$?
+  within="$(find_folder_within "$folder" "$root")" || status=$?
   case "$status" in
     0) ;;
-    1) commit_conventions_outside_note "$names" >&2; return 0 ;;
+    1) commit_collection_outside_note "$names" "$word" >&2; return 0 ;;
     *) commit_failed_note "$names" >&2; return 1 ;;
   esac
   for name in "$@"; do
