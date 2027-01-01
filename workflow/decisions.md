@@ -20,7 +20,7 @@ description: Who decides each kind of choice and fix, and what the operator sees
 | A module added, removed, split, merged or named; which module may use which | Operator            |
 | Breaking a dependency loop between modules, real or made by a needed import | Operator |
 | A library, a vendor, anything paid                                          | Operator            |
-| Anything in the kit, or a convention, made or changed (an advisor may read it first) | Operator |
+| Anything in the kit, or a convention or a guidance entry, made or changed (an advisor may read it first) | Operator |
 | A new brief, and its level                                                  | Operator            |
 | Undoing a decision the operator made                                        | Operator            |
 
