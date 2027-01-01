@@ -26,8 +26,8 @@ Do:
 - Where the kit was not named, find it through this file: the
   project links it in from the kit. Where that link leads into no
   kit, stop and say so.
-- Find the plans, rules and conventions folders through the kit's
-  config reader. Where it refuses, stop and report its words.
+- Find the plans, rules, conventions and guidance folders through the
+  kit's config reader. Where it refuses, stop and report its words.
 - Check the level with the organizer before any path is built from
   it. Where it is not a level, stop and report the organizer's
   words.
@@ -46,6 +46,8 @@ When: before writing anything.
 Do:
 - Read the summary of every rule and shape, and in full the rules,
   shapes and conventions the brief touches.
+- Read the guidance entry that covers what the brief builds, where
+  there is one.
 - Read the workflow's decisions.md and s2-route.md: the levels of
   decisions, and the challenges every recommendation passes.
 - Read the organizer's list and drafts, and the summary of every

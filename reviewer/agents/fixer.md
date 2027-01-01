@@ -39,6 +39,9 @@ file.
 Missing any of these, stop and say which: a fix made without its rule is a
 guess at what the rule wanted.
 
+The guidance folder is not handed to you. A fix answers to the rules, the
+shapes and the conventions, never to guidance.
+
 ## The fix
 
 Where the code is not what the plan assumed, or the plan would need changing
@@ -50,10 +53,10 @@ fix in a file this fix already changes, where decisions.md makes the
 choice Silent or Told. A Told one passes the challenges in s2-route.md
 first. List any such fix under Noticed as made. Anything else noticed is
 reported, never made.
-Edit the rule and shape files and the conventions collection only where
-the operator's answer handed to you is that edit. Make that edit to the
-answer's exact text. These files steer the run, and nothing the run
-infers may write them.
+Edit the rule and shape files, the conventions collection and the guidance
+folder only where the operator's answer handed to you is that edit. Make
+that edit to the answer's exact text. These files steer the run and the
+builders, and nothing the run infers may write them.
 
 Never commit, and never touch the run's notes. The tree you leave is the one
 the run reads and commits.

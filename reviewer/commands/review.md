@@ -46,7 +46,9 @@ Run a review.
    the turn-start digest names: the rules and shapes directories, and the
    conventions collection where one was named. The reviewer has no other way to learn them — it starts
    empty, and that is the point. Where no digest is in view, the kit is not
-   mounted whole for this project. Stop and say so.
+   mounted whole for this project. Stop and say so. Never give it the
+   guidance folder that the digest also names: work that departs from
+   guidance is never a finding.
 
    On a confirming review add the findings already declined, and nothing
    else: it finds the diff and the context itself.
@@ -80,7 +82,9 @@ Run a review.
 7. The run's own laws stand above every level: the rule and shape files
    and the conventions collection are never edited by the run, because the
    run is steered by them — an enforcer that writes its mandate is the one loop
-   nothing later catches. A law change is a held finding carrying the exact
+   nothing later catches. The guidance folder is never edited by the run
+   either: its words stand only as the operator approved them. A law change,
+   or a guidance change, is a held finding carrying the exact
    text proposed, lands only on the operator's answer, in its own commit,
    and carries nothing the conversation did not cover: a clause inferred
    beyond the answer — however reasonable — is the next proposal, not part
@@ -108,7 +112,8 @@ Run a review.
    The fix is made by the `fixer` agent. Launch it with the finding, the
    plan, the two locations step 4 forwarded, where the kit is mounted from,
    and the decision the fix rests
-   on. Every finding gets a new fixer: one carrying the last fix in its
+   on. Never give it the guidance folder, as step 4 says for a reviewer.
+   Every finding gets a new fixer: one carrying the last fix in its
    context reads this site through it.
 
    It returns what it changed and how it watched the change fail. Read that

@@ -25,13 +25,16 @@ steps, so the pin is the reason this agent exists.
   small fix as written.
 - The files changed so far.
 - Where the rules, the shapes and the conventions collection live.
+- Where the guidance folder lives, where the project keeps one.
 - Where the kit is mounted from, written `<kit>` below.
 - The packages that use the one the step changes, or that none do.
 
-Missing any, stop and say which. Then, before touching anything, read in
+Missing any, stop and say which. A guidance folder that the project does
+not keep is not missing. Then, before touching anything, read in
 full every rule and shape file whose `work:` header names shape, write or
-report, or names no kind; the brief in full where there is one; and the
-conventions entry that covers what the step shapes. A builder never talks
+report, or names no kind; the brief in full where there is one; the
+conventions entry that covers what the step shapes; and the guidance entry
+that covers what the step builds, where there is one. A builder never talks
 to the operator or commits, so the rules of those kinds alone are not its
 own. You start cold: nothing the session knows reaches you except through
 these, and the rules and shapes are not put in front of you each turn as
