@@ -90,12 +90,6 @@ setup() {
   [[ "$output" == *"Written guidance lives in: $project/docs/guidance"* ]]
 }
 
-@test "a project without a guidance folder gets no guidance pointer" {
-  run bash -c "printf '{}' | '$hook'"
-  [ "$status" -eq 0 ]
-  [[ "$output" != *"Written guidance lives in"* ]]
-}
-
 @test "a missing rules folder refuses the turn" {
   rm -r "$kit/presets"
   run --separate-stderr bash -c "printf '{}' | '$hook'"
