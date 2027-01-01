@@ -78,7 +78,7 @@ tell_changed_briefs() {
   local plans="$1" marks="$2" kept="$3" session="$4"
   local entries level f name brief held_names kept_names named candidates="" changes places
   local -a held_files=()
-  local -A holder_of file_of places_of is_held is_named is_kept
+  local -A holder_of file_of places_of is_held=() is_named is_kept
   is_session_id "$session" || { refuse_bad_session_note "$session" >&2; return 1; }
   list_mark_holders "$marks" refuse_held_unreadable_note holder_of || return 1
   entries="$(list_brief_entries "$plans")" || return 1

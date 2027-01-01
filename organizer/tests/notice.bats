@@ -68,6 +68,13 @@ turn() {
   [ "$output" = "$reminder" ]
 }
 
+@test "a session holding no brief, asked by hand, is told nothing and nothing fails" {
+  run --separate-stderr "$kit/organizer/bin/organizer.sh" changed session-1
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ -z "$stderr" ]
+}
+
 @test "a named brief changed in a decision and a step is told once, naming both and no word of its text" {
   mark role-work session-1 "$since"
   turn session-1
