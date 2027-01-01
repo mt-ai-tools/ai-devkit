@@ -16,4 +16,4 @@ tool_root="$(cd "$here/.." && pwd)"
 
 point_at_collection "${1:-}" \
   "Written guidance lives in: ${1:-}" \
-  "Read the entry that covers what you build before you build it. It is the default, not a law: the operator's word, the discussion and the brief win over it."
+  "Read the entry that covers what you build before you build it."
