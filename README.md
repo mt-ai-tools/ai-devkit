@@ -47,8 +47,6 @@ A project mounts the kit whole:
   skill cannot show the list of briefs.
 - The organizer's turn reminder runs at the turn-start event. Without it
   a session holding a brief is not told so each turn.
-- The organizer's end hook runs at the session-end event. Without it a
-  brief stays taken after its session has ended.
 - The builder's size hook runs after every tool. Without it a builder
   that has grown long is never told to stop.
 - The workflow's hooks run at the subagent-end event and before the

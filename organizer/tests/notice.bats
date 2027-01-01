@@ -12,7 +12,6 @@ load project
 setup() {
   setup_project
   hook="$kit/organizer/hooks/turn-hook.sh"
-  end_hook="$kit/organizer/hooks/end-hook.sh"
   kept="$project/aidk-organizer/kept"
   place aidk-plans
   sectioned p2-required role-sets
@@ -177,19 +176,11 @@ turn() {
   [ "$output" = "$other"$'\n'"$told" ]
 }
 
-@test "a session's kept copies go with its end, its free and its last done, and another session's stay" {
+@test "a session's kept copies go with its free and its last done, and another session's stay" {
   mark role-work session-1 "$since"
   mark role-view session-2 "$since"
   turn session-1
   turn session-2
-  [ -d "$kept/session-1" ]
-  run --separate-stderr bash -c "printf '%s' '{\"session_id\":\"session-1\"}' | '$end_hook'"
-  [ "$status" -eq 0 ]
-  [ ! -e "$kept/session-1" ]
-  [ -d "$kept/session-2" ]
-
-  mark role-work session-1 "$since"
-  turn session-1
   [ -d "$kept/session-1" ]
   run organizer free session-1
   [ "$status" -eq 0 ]

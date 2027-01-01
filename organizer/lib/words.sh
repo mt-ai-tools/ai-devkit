@@ -492,17 +492,6 @@ refuse_kept_left_note() {
   printf 'The kept copies %s could not be removed; they can be deleted by hand.\n' "$1"
 }
 
-# --- The session-end hook. Each goes to stderr; nothing a session end prints
-# reaches the model.
-
-end_no_session_note() {
-  printf 'The organizer'\''s session-end hook found no session id in the event, so no brief was freed.\n'
-}
-
-end_not_freed_note() {
-  printf 'The organizer could not free the briefs session %s holds; free them with the organizer'\''s free.\n' "$1"
-}
-
 # --- Ages, by the unit format_age picked.
 
 age_minutes_words() { printf '%s min' "$1"; }

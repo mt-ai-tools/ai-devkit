@@ -131,6 +131,9 @@ Do:
 - Where any is left unbuilt and taken by nobody else, the session
   names it and its next step. The operator decides whether the
   session builds it or ends.
+- Just before it says "It's safe to close this session.", the session
+  frees every brief it holds with the organizer's free command. No
+  hook frees them: a session that ends can be resumed.
 - The session ends its report with "It's safe to close this
   session." only when everything it changed is committed, every small
   find is fixed, every bigger one has the operator's answer, no

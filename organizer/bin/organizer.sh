@@ -60,9 +60,9 @@
 # Every command that writes a brief, a draft or a mark runs under the
 # organizer's one lock and commits what it changed; so does every command that
 # only commits, and none of them writes a file. None pushes. The reading
-# commands and the frees take no lock and commit nothing, so a session's end
-# never waits on another's action. Nor does the notice, which writes only the
-# session's own kept copies, so a turn never waits either.
+# commands and the frees take no lock and commit nothing, so a session freeing
+# its briefs never waits on another's action. Nor does the notice, which
+# writes only the session's own kept copies, so a turn never waits either.
 set -euo pipefail
 shopt -s inherit_errexit
 

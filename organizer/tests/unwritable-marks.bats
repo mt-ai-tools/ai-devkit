@@ -126,15 +126,6 @@ list_marks() {
   [ ! -e "$plans/p2-required/file-trash.md" ]
 }
 
-@test "the session-end hook says the refusal and lets the session end" {
-  run --separate-stderr bash -c "printf '%s' '{\"session_id\":\"session-1\"}' | '$kit/organizer/hooks/end-hook.sh'"
-  [ "$status" -eq 0 ]
-  expected="$(refuse_marks_unwritable_note "$marks")"
-  expected+=$'\n'"$(end_not_freed_note session-1)"
-  [ "$stderr" = "$expected" ]
-  [ -f "$marks/file-trash" ]
-}
-
 # An `ln` of the suite's own, first on the organizer's path, that closes the
 # marks folder once the hidden copy is written and then fails the link, or
 # makes it first: the hidden copy can then no longer be removed.
