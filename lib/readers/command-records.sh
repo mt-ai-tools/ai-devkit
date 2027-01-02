@@ -35,14 +35,20 @@ read_command_records() {
   # shellcheck disable=SC2312 # The status comes through a file, never from a wait.
   mapfile -t -d "$records_delimiter" records_into < <(
     if "$@"; then records_status=0; else records_status=$?; fi
-    printf '%s\n' "$records_status" > "$records_folder/status"
+    # The write sends its own error nowhere. A command that closes the output
+    # early lets the helper return before this write. The helper has removed
+    # the folder by then, so the write fails. Its error would reach the
+    # caller's stderr after the call is over. The command keeps the caller's
+    # stderr: only the write is silenced.
+    { printf '%s\n' "$records_status" > "$records_folder/status"; } 2>/dev/null
   )
   # mapfile reads to the end of the stream only after the shell that runs the
   # command closes its output. That shell writes the status before it exits,
   # so the status is whole by then.
-  # A command that the shell runs as a function can close that output early.
-  # Then mapfile can end before the status is written. The read then finds no
-  # status, or a status without its line break, and the helper refuses.
+  # A command that the shell runs itself can close that output early. A
+  # function does, and so does a builtin such as eval. Then mapfile can end
+  # before the status is written. The read then finds no status, or a status
+  # without its line break, and the helper refuses with 1.
   { IFS= read -r records_status < "$records_folder/status"; } 2>/dev/null || records_status=
   # The helper removes the folder before any return, refusal included. A trap
   # would replace a trap the caller set.
