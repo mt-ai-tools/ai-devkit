@@ -66,13 +66,16 @@ until_holding() {
 # Waits until the count given of takers wait for the organizer's lock: the
 # runner's flock processes that hold the lock's file open. Status 1 after
 # HELPER_DEADLINE, so an action that never waits for the lock fails the test.
+# Each command line is read by the shell itself, split at its NULs: a program
+# started per process made one pass over a loaded host's processes take
+# seconds.
 until_waiting() {
-  local deadline=$((SECONDS + HELPER_DEADLINE)) found process command_line held
+  local deadline=$((SECONDS + HELPER_DEADLINE)) found process words held
   while :; do
     found=0
     for process in /proc/[0-9]*; do
-      command_line="$(tr '\0' ' ' 2>/dev/null <"$process/cmdline")" || continue
-      [[ "$command_line" == "flock --wait "* ]] || continue
+      mapfile -d '' -t words 2>/dev/null <"$process/cmdline" || continue
+      [ "${words[0]-}" = flock ] && [ "${words[1]-}" = --wait ] || continue
       held="$(find "$process/fd" -lname "$lock_file" 2>/dev/null)" || true
       [ -z "$held" ] || found=$((found + 1))
     done
@@ -226,12 +229,14 @@ project_state() {
 
 @test "a free with the lock held is done at once" {
   mark file-trash session-1 "2026-10-04T21:00:00Z"
+  set_lock_wait "$LONG_LOCK_WAIT"
   hold_the_lock
   until_holding
 
-  # Well inside the runner's wait: a free that took the lock would still be
-  # waiting for it when cut off.
-  run timeout 15 "$script" free session-1
+  # Cut off at HELPER_DEADLINE, well inside the runner's wait: a free that
+  # took the lock would still be waiting for it when cut off, and one that
+  # does not has the helpers' time to start and finish on a loaded host.
+  run timeout "$HELPER_DEADLINE" "$script" free session-1
   [ "$status" -eq 0 ]
   [ ! -e "$marks/file-trash" ]
 }
