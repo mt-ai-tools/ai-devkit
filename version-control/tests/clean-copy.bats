@@ -14,6 +14,8 @@ bats_require_minimum_version 1.5.0
 # Claude Code program is bash started through a link named as the real
 # program is, so the kernel names its process so.
 
+load ../../lib/testing/wait
+
 setup() {
   # Git reads no config but the suite's own: a home of its own for the
   # inherited global level, and no system level.
@@ -103,14 +105,9 @@ gone() {
   [ ! -e "$record" ]
 }
 
-# Waits until the file is there; status 1 after about a minute.
+# Waits until the file is there; status 1 at the suites' wait deadline.
 wait_for_file() {
-  local tries=0
-  until [ -e "$1" ]; do
-    tries=$((tries + 1))
-    [ "$tries" -lt 6000 ] || return 1
-    sleep 0.01
-  done
+  wait_until 0.01 test -e "$1"
 }
 
 # Writes the copy's record again, as the make wrote it but naming the program

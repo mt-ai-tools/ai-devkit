@@ -11,6 +11,7 @@ bats_require_minimum_version 1.5.0
 # it, and is let go by the test.
 
 load project
+load ../../lib/testing/wait
 
 setup() {
   setup_project
@@ -41,48 +42,45 @@ hold_the_lock() {
     _ "$BATS_TEST_TMPDIR/holding" "$BATS_TEST_TMPDIR/let-go" "$@" &
 }
 
-# How long, in seconds of the clock, a helper below waits before it gives up.
-# Counted in seconds, not tries: on a loaded host one scan of the processes
-# alone takes seconds. Well under LONG_LOCK_WAIT, so a taker found waiting is
-# still waiting when let go.
-HELPER_DEADLINE=120
-
 # A lock wait far longer than any load, for the cases that expect a waiter to
 # get the lock: on a loaded host an organizer run takes longer than the
-# runner's default wait to reach its flock and be found there.
+# runner's default wait to reach its flock and be found there. Far longer too
+# than the suites' wait deadline, so a taker found waiting is still waiting
+# when let go.
 LONG_LOCK_WAIT=600
 
-# Waits until the other process holds the lock; status 1 after
-# HELPER_DEADLINE, so a holder that never took it fails the test rather than
-# hanging it.
-until_holding() {
-  local deadline=$((SECONDS + HELPER_DEADLINE))
-  until [ -e "$BATS_TEST_TMPDIR/holding" ]; do
-    [ "$SECONDS" -lt "$deadline" ] || return 1
-    sleep 0.01
-  done
+# Whether the other process holds the lock.
+holding() {
+  [ -e "$BATS_TEST_TMPDIR/holding" ]
 }
 
-# Waits until the count given of takers wait for the organizer's lock: the
-# runner's flock processes that hold the lock's file open. Status 1 after
-# HELPER_DEADLINE, so an action that never waits for the lock fails the test.
-# Each command line is read by the shell itself, split at its NULs: a program
-# started per process made one pass over a loaded host's processes take
-# seconds.
-until_waiting() {
-  local deadline=$((SECONDS + HELPER_DEADLINE)) found process words held
-  while :; do
-    found=0
-    for process in /proc/[0-9]*; do
-      mapfile -d '' -t words 2>/dev/null <"$process/cmdline" || continue
-      [ "${words[0]-}" = flock ] && [ "${words[1]-}" = --wait ] || continue
-      held="$(find "$process/fd" -lname "$lock_file" 2>/dev/null)" || true
-      [ -z "$held" ] || found=$((found + 1))
-    done
-    [ "$found" -lt "$1" ] || return 0
-    [ "$SECONDS" -lt "$deadline" ] || return 1
-    sleep 0.1
+# Waits until the other process holds the lock; status 1 at the suites' wait
+# deadline, so a holder that never took it fails the test rather than hanging
+# it.
+until_holding() {
+  wait_until 0.01 holding
+}
+
+# Whether at least the count given of takers wait for the organizer's lock:
+# the runner's flock processes that hold the lock's file open. Each command
+# line is read by the shell itself, split at its NULs: a program started per
+# process made one pass over a loaded host's processes take seconds.
+takers_waiting() {
+  local found=0 process words held
+  for process in /proc/[0-9]*; do
+    mapfile -d '' -t words 2>/dev/null <"$process/cmdline" || continue
+    [ "${words[0]-}" = flock ] && [ "${words[1]-}" = --wait ] || continue
+    held="$(find "$process/fd" -lname "$lock_file" 2>/dev/null)" || true
+    [ -z "$held" ] || found=$((found + 1))
   done
+  [ "$found" -ge "$1" ]
+}
+
+# Waits until the count given of takers wait for the organizer's lock; status
+# 1 at the suites' wait deadline, so an action that never waits for the lock
+# fails the test.
+until_waiting() {
+  wait_until 0.1 takers_waiting "$1"
 }
 
 let_go() {
@@ -233,10 +231,11 @@ project_state() {
   hold_the_lock
   until_holding
 
-  # Cut off at HELPER_DEADLINE, well inside the runner's wait: a free that
-  # took the lock would still be waiting for it when cut off, and one that
-  # does not has the helpers' time to start and finish on a loaded host.
-  run timeout "$HELPER_DEADLINE" "$script" free session-1
+  # Cut off at the suites' wait deadline, well inside the runner's wait: a
+  # free that took the lock would still be waiting for it when cut off, and
+  # one that does not has the suites' waiting time to start and finish on a
+  # loaded host.
+  run timeout "$TEST_WAIT_SECONDS" "$script" free session-1
   [ "$status" -eq 0 ]
   [ ! -e "$marks/file-trash" ]
 }

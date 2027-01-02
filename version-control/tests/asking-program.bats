@@ -10,6 +10,8 @@ bats_require_minimum_version 1.5.0
 # under a real Claude Code program, further up: the search must stop at the
 # nearer one.
 
+load ../../lib/testing/wait
+
 setup() {
   part="$BATS_TEST_DIRNAME/.."
   . "$part/lib/asking-program.sh"
@@ -27,14 +29,9 @@ teardown() {
   done
 }
 
-# Waits until the file holds a line; status 1 after about ten seconds.
+# Waits until the file holds a line; status 1 at the suites' wait deadline.
 wait_for_file() {
-  local tries=0
-  until [ -s "$1" ]; do
-    tries=$((tries + 1))
-    [ "$tries" -lt 1000 ] || return 1
-    sleep 0.01
-  done
+  wait_until 0.01 test -s "$1"
 }
 
 # Starts the stand-in program, a shell under it, and a sleep under that; sets

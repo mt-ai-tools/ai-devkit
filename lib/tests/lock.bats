@@ -10,6 +10,9 @@ bats_require_minimum_version 1.5.0
 # The runner is loaded from a copy of the kit's shared library laid as a plain
 # folder into a throwaway git project, so each test hands it a settings file
 # of its own.
+
+load ../testing/wait
+
 setup() {
   # Git reads no config but the suite's own: a home of its own for the
   # inherited global level, and no system level.
@@ -63,16 +66,16 @@ start_taker() {
   taker=$!
 }
 
-# Waits until the who given has noted itself in, and fails after ten seconds
-# without it: a runner that never ran the holder must fail the test, not hang
-# the suite.
+# Whether the who given has noted itself in.
+noted_in() {
+  [ -e "$marks/$1.in" ]
+}
+
+# Waits until the who given has noted itself in, and fails at the suites' wait
+# deadline without it: a runner that never ran the holder must fail the test,
+# not hang the suite.
 until_in() {
-  local tries=200
-  until [ -e "$marks/$1.in" ]; do
-    tries=$((tries - 1))
-    [ "$tries" -gt 0 ] || return 1
-    sleep 0.05
-  done
+  wait_until 0.05 noted_in "$1"
 }
 
 let_go() {

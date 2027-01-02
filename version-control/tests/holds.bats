@@ -8,6 +8,9 @@ bats_require_minimum_version 1.5.0
 # The parts are loaded from a copy of the kit laid as a plain folder into a
 # throwaway git project, so a test hands the lock runner a settings file of
 # its own.
+
+load ../../lib/testing/wait
+
 setup() {
   # Git reads no config but the suite's own: a home of its own for the
   # inherited global level, and no system level.
@@ -61,20 +64,16 @@ hold_the_lock_of_one() {
   run_under_lock "$locks" one holds_the_lock_until_let_go "$1" &
 }
 
-# How long, in seconds of the clock, a helper below waits before it gives up.
-# Counted in seconds, not tries: on a loaded host a try takes far longer than
-# its sleep, and a count of tries would be a budget set by the host's speed.
-HELPER_DEADLINE=120
+# Whether the other process holds the lock.
+holding() {
+  [ -e "$BATS_TEST_TMPDIR/holding" ]
+}
 
-# Waits until the other process holds the lock; status 1 after
-# HELPER_DEADLINE, so a holder that never took it fails the test rather than
-# hanging it.
+# Waits until the other process holds the lock; status 1 at the suites' wait
+# deadline, so a holder that never took it fails the test rather than hanging
+# it.
 until_holding() {
-  local deadline=$((SECONDS + HELPER_DEADLINE))
-  until [ -e "$BATS_TEST_TMPDIR/holding" ]; do
-    [ "$SECONDS" -lt "$deadline" ] || return 1
-    sleep 0.01
-  done
+  wait_until 0.01 holding
 }
 
 let_go() {
@@ -107,17 +106,17 @@ writes_down_and_lets_go() {
   printf '%s|%s\n' "$1" "$2" >>"$BATS_TEST_TMPDIR/rule-calls"
 }
 
-# Waits until the gate folder holds the number of files given; status 1 after
-# HELPER_DEADLINE, so a taker that never arrives fails the test rather than
-# hanging it.
+# Whether the gate folder holds at least the number of files given.
+at_gate() {
+  local files=("$gate"/*)
+  [ -e "${files[0]}" ] && [ "${#files[@]}" -ge "$1" ]
+}
+
+# Waits until the gate folder holds the number of files given; status 1 at the
+# suites' wait deadline, so a taker that never arrives fails the test rather
+# than hanging it.
 wait_at_gate() {
-  local count="$1" deadline=$((SECONDS + HELPER_DEADLINE)) files
-  while true; do
-    files=("$gate"/*)
-    [ -e "${files[0]}" ] && [ "${#files[@]}" -ge "$count" ] && return 0
-    [ "$SECONDS" -lt "$deadline" ] || return 1
-    sleep 0.01
-  done
+  wait_until 0.01 at_gate "$1"
 }
 
 # How many takers take back one hold at once. A take-back with neither its
