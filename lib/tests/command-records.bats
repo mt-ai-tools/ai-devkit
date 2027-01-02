@@ -54,3 +54,10 @@ setup() {
   # status down.
   run -1 read_command_records read '' bash -c 'printf "printed\0"; kill -9 "$PPID"'
 }
+
+@test "refuses a run whose last record is a number when no status is handed back" {
+  local -a read=()
+  # The command prints a last record that reads as a status, then ends the
+  # shell that runs it, before that shell writes the status.
+  run -1 read_command_records read '' bash -c 'printf "x\0000\0"; kill -9 "$PPID"'
+}
