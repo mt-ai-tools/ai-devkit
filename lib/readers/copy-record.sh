@@ -109,6 +109,16 @@ copy_record_holders() {
   copy_record_values "$1" "$COPY_RECORD_HOLDER"
 }
 
+# Whether the record holds the name given among the names its holder goes by.
+copy_record_holds() {
+  local holders holder
+  holders="$(copy_record_holders "$1")"
+  while IFS= read -r holder; do
+    [ "$holder" != "$2" ] || return 0
+  done <<<"$holders"
+  return 1
+}
+
 # The program that asked for the copy, or nothing where the record names none.
 copy_record_program() {
   copy_record_values "$1" "$COPY_RECORD_PROGRAM"
