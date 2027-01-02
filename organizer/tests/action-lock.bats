@@ -41,22 +41,33 @@ hold_the_lock() {
     _ "$BATS_TEST_TMPDIR/holding" "$BATS_TEST_TMPDIR/let-go" "$@" &
 }
 
-# Waits until the other process holds the lock; status 1 after about ten
-# seconds, so a holder that never took it fails the test rather than hanging it.
+# How long, in seconds of the clock, a helper below waits before it gives up.
+# Counted in seconds, not tries: on a loaded host one scan of the processes
+# alone takes seconds. Well under LONG_LOCK_WAIT, so a taker found waiting is
+# still waiting when let go.
+HELPER_DEADLINE=120
+
+# A lock wait far longer than any load, for the cases that expect a waiter to
+# get the lock: on a loaded host an organizer run takes longer than the
+# runner's default wait to reach its flock and be found there.
+LONG_LOCK_WAIT=600
+
+# Waits until the other process holds the lock; status 1 after
+# HELPER_DEADLINE, so a holder that never took it fails the test rather than
+# hanging it.
 until_holding() {
-  local tries=0
+  local deadline=$((SECONDS + HELPER_DEADLINE))
   until [ -e "$BATS_TEST_TMPDIR/holding" ]; do
-    tries=$((tries + 1))
-    [ "$tries" -lt 1000 ] || return 1
+    [ "$SECONDS" -lt "$deadline" ] || return 1
     sleep 0.01
   done
 }
 
 # Waits until the count given of takers wait for the organizer's lock: the
 # runner's flock processes that hold the lock's file open. Status 1 after
-# about ten seconds, so an action that never waits for the lock fails the test.
+# HELPER_DEADLINE, so an action that never waits for the lock fails the test.
 until_waiting() {
-  local tries=0 found process command_line held
+  local deadline=$((SECONDS + HELPER_DEADLINE)) found process command_line held
   while :; do
     found=0
     for process in /proc/[0-9]*; do
@@ -66,8 +77,7 @@ until_waiting() {
       [ -z "$held" ] || found=$((found + 1))
     done
     [ "$found" -lt "$1" ] || return 0
-    tries=$((tries + 1))
-    [ "$tries" -lt 100 ] || return 1
+    [ "$SECONDS" -lt "$deadline" ] || return 1
     sleep 0.1
   done
 }
@@ -90,7 +100,7 @@ organizer_in_background() {
 
 # The project's settings have the runner wait the seconds given before it
 # refuses a taker, added to whatever settings the project holds.
-shorten_lock_wait() {
+set_lock_wait() {
   printf 'AIDK_LOCK_WAIT_SECONDS=%s\n' "$1" >>"$project/aidk-config.env"
 }
 
@@ -107,6 +117,7 @@ project_state() {
   # have its after line written over.
   changed="$BATS_TEST_TMPDIR/changed.md"
   { cat "$trash"; printf 'The other process'\''s finding.\n'; } >"$changed"
+  set_lock_wait "$LONG_LOCK_WAIT"
   hold_the_lock cp "$changed" "$trash"
   until_holding
   organizer_in_background "$BATS_TEST_TMPDIR/waited" wait file-trash sharing
@@ -125,7 +136,7 @@ project_state() {
 }
 
 @test "a take, a wait, a draft and a done, each with the lock held past the limit, are refused in the organizer's words, changing no file, mark or commit" {
-  shorten_lock_wait 1
+  set_lock_wait 1
   printf 'An edit not yet committed.\n' >>"$trash"
   waited="$(lock_wait_note "$ORGANIZER_LOCK_NAME" 1)"
   unlocked="$(refuse_action_unlocked_note)"
@@ -168,7 +179,7 @@ project_state() {
   printf '# Cards\n' >"$project/aidk-guidance/cards.md"
   printf '\n## Steps\n\n1. **Bin.** Built 2026-10-01.\n' >>"$trash"
   printf '# The settings\n' >"$project/aidk-config.env"
-  shorten_lock_wait 1
+  set_lock_wait 1
   waited="$(lock_wait_note "$ORGANIZER_LOCK_NAME" 1)"
   unlocked="$(refuse_action_unlocked_note)"
   refused="$waited"$'\n'"$unlocked"
@@ -189,6 +200,7 @@ project_state() {
 
 @test "two actions at once on two briefs each make their commit" {
   # Both wait on a holder, and are let go together.
+  set_lock_wait "$LONG_LOCK_WAIT"
   hold_the_lock
   until_holding
   organizer_in_background "$BATS_TEST_TMPDIR/first" wait file-trash sharing
