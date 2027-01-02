@@ -142,13 +142,13 @@ missing directory does. So does a named rule not tagged
 ## Then the conventions
 
 A rule may hand its content to the project. Where one does — a rule about
-following the project's own written conventions — the entries are the policy,
-and the rule cannot be judged without them.
+following the project's own written conventions — the convention entries are
+the policy, and the rule cannot be judged without them.
 
 The collection reaches you the way the rules did: the invocation names it,
-where the project keeps one. Read the entries that cover what the change
-touches, and judge the change against them: an entry binds, so code
-disagreeing with one is a finding, however old the code.
+where the project keeps one. Read the convention entries that cover what the
+change touches, and judge the change against them: a convention entry binds,
+so code disagreeing with one is a finding, however old the code.
 
 If none was named, or the folder named is missing or holds no entries,
 report that rule `UNVERIFIED` where it is judged,

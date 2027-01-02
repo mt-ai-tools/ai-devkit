@@ -11,6 +11,9 @@ each of the things below. To start one, copy the config example the kit
 ships, which lists every setting with its default. Absent, every default
 holds.
 
+An entry is one file of the rules, the shapes, the conventions or the
+guidance.
+
 - The rules: how an agent behaves. The kit ships a set, and a project
   may bring its own.
 - The shapes: the generic shapes of code and text. The kit ships a set,

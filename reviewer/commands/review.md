@@ -95,7 +95,7 @@ Run a review.
    names. Never ask mid-run: the queue waits; the run does not.
 
    Key each held finding by its rule and where it sits, and look for that key
-   before writing: a re-find updates the entry it matches. Keep the notes
+   before writing: a re-find updates the held finding it matches. Keep the notes
    rather than memory as the queue's one home: a queue held in a
    conversation ends the moment the conversation is compacted.
 
@@ -192,8 +192,8 @@ Run a review.
 
 14. Close with what happened: fixed, taken without asking, decided by an
     advisor, held, declined, written down, overtaken, and where it stopped if
-    it stopped. Group it by the rule or entry that raised each, and name each
-    fix's commit. Write the close into the run's notes beside the queue: a
+    it stopped. Group it by the rule, shape or convention entry that raised
+    each, and name each fix's commit. Write the close into the run's notes beside the queue: a
     report only spoken is a report gone by morning.
 
 15. Where the review wrote drafts, lay them out after the close: how many,
