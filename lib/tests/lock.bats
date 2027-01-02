@@ -34,7 +34,7 @@ setup() {
   marks="$BATS_TEST_TMPDIR/marks"
   mkdir "$marks"
   # What a holder runs: it notes itself in, waits until it is let go, and
-  # notes itself out. Its process id is kept, so the suite can end it.
+  # notes itself out. Its process id is kept, so a test can see it run on.
   holder="$BATS_TEST_TMPDIR/hold.sh"
   cat >"$holder" <<'EOF'
 #!/usr/bin/env bash
@@ -46,24 +46,29 @@ until [ -e "$marks/$who.go" ]; do sleep 0.05; done
 echo "$who out" >>"$marks/log"
 EOF
   chmod +x "$holder"
+  takers=()
 }
 
+# Ends every taker's process group, its holder in it, whatever point the
+# test stopped at: a wait that gave up before a holder kept its process id
+# leaves nothing behind either.
 teardown() {
-  local pid
-  for pid in "$marks"/*.pid; do
-    [ -e "$pid" ] || continue
-    kill "$(cat "$pid")" 2>/dev/null || true
+  local group
+  for group in "${takers[@]}"; do
+    kill -- "-$group" 2>/dev/null || true
   done
 }
 
 # Starts a taker in a shell of its own, in the background, holding the lock
 # of the name given under the who given until let_go; its shell's process id
-# is in $taker.
+# is in $taker. The shell leads a process group of its own, so the teardown
+# can end it and all it started.
 start_taker() {
   # shellcheck disable=SC2016 # The inner shell expands its own arguments.
-  bash -c '. "$1" && run_under_lock "$2" "$3" "$4" "$5" "$6"' _ \
+  setsid bash -c '. "$1" && run_under_lock "$2" "$3" "$4" "$5" "$6"' _ \
     "$runner" "$folder" "$1" "$holder" "$marks" "$2" &
   taker=$!
+  takers+=("$taker")
 }
 
 # Whether the who given has noted itself in.

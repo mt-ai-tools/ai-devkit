@@ -20,10 +20,17 @@ setup() {
   bash_program="$(command -v bash)"
   ln -s "$bash_program" "$stand_in/$ASKING_PROGRAM_NAME"
   started=()
+  groups=()
 }
 
+# Ends every stand-in's process group, all it started in it, whatever point
+# the test stopped at, then every other process started: a wait that gave up
+# before the sleeper's id was read leaves nothing behind either.
 teardown() {
-  local pid
+  local group pid
+  for group in "${groups[@]}"; do
+    kill -- "-$group" 2>/dev/null || true
+  done
   for pid in "${started[@]}"; do
     kill "$pid" 2>/dev/null || true
   done
@@ -36,21 +43,22 @@ wait_for_file() {
 
 # Starts the stand-in program, a shell under it, and a sleep under that; sets
 # program_pid and sleeper_pid. The trailing `true` keeps each shell from
-# handing its process over to the command it runs.
+# handing its process over to the command it runs. The stand-in leads a
+# process group of its own, so the teardown can end it and all under it.
 start_under_stand_in() {
   # shellcheck disable=SC2016 # The stand-in's own bash expands these, not the test.
-  "$stand_in/$ASKING_PROGRAM_NAME" -c 'bash -c "sleep 60 & echo \$! >\"$1\"; wait; true" _ "$1"; true' _ "$BATS_TEST_TMPDIR/sleeper" &
+  setsid "$stand_in/$ASKING_PROGRAM_NAME" -c 'bash -c "sleep 60 & echo \$! >\"$1\"; wait; true" _ "$1"; true' _ "$BATS_TEST_TMPDIR/sleeper" &
   program_pid=$!
-  started+=("$program_pid")
+  groups+=("$program_pid")
   wait_for_file "$BATS_TEST_TMPDIR/sleeper"
   sleeper_pid="$(<"$BATS_TEST_TMPDIR/sleeper")"
-  started+=("$sleeper_pid")
 }
 
 # Starts a sleep whose parent ends at once, so it is handed to a process far
-# above the suite; sets orphan_pid.
+# above the suite; sets orphan_pid. It sleeps until it is ended: a kill that
+# does nothing leaves it living past the suites' wait deadline.
 start_orphan() {
-  (sleep 60 >/dev/null 2>&1 & echo $! >"$BATS_TEST_TMPDIR/orphan")
+  (sleep infinity >/dev/null 2>&1 & echo $! >"$BATS_TEST_TMPDIR/orphan")
   orphan_pid="$(<"$BATS_TEST_TMPDIR/orphan")"
   started+=("$orphan_pid")
 }
