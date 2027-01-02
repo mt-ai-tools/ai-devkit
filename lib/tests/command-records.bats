@@ -81,6 +81,6 @@ read_then_mark_returned() {
   # writes the status after the helper has removed the folder. run reads the
   # call's stdout and stderr to their end, so it waits for that late write.
   run -1 read_then_mark_returned read $'\n' eval \
-    'printf "b\n"; exec >&-; wait_until 0.05 test -e "$BATS_TEST_TMPDIR/returned"'
+    'printf "b\n"; exec >&-; run_until_deadline 0.05 test -e "$BATS_TEST_TMPDIR/returned"'
   [ -z "$output" ]
 }

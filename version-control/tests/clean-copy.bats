@@ -107,7 +107,7 @@ gone() {
 
 # Waits until the file is there; status 1 at the suites' wait deadline.
 wait_for_file() {
-  wait_until 0.01 test -e "$1"
+  run_until_deadline 0.01 test -e "$1"
 }
 
 # Writes the copy's record again, as the make wrote it but naming the program

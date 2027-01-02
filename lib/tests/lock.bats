@@ -75,7 +75,7 @@ noted_in() {
 # deadline without it: a runner that never ran the holder must fail the test,
 # not hang the suite.
 until_in() {
-  wait_until 0.05 noted_in "$1"
+  run_until_deadline 0.05 noted_in "$1"
 }
 
 let_go() {

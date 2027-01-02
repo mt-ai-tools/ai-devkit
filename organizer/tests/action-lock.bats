@@ -58,7 +58,7 @@ holding() {
 # deadline, so a holder that never took it fails the test rather than hanging
 # it.
 until_holding() {
-  wait_until 0.01 holding
+  run_until_deadline 0.01 holding
 }
 
 # Whether at least the count given of takers wait for the organizer's lock:
@@ -80,7 +80,7 @@ takers_waiting() {
 # 1 at the suites' wait deadline, so an action that never waits for the lock
 # fails the test.
 until_waiting() {
-  wait_until 0.1 takers_waiting "$1"
+  run_until_deadline 0.1 takers_waiting "$1"
 }
 
 let_go() {
@@ -231,10 +231,10 @@ project_state() {
   hold_the_lock
   until_holding
 
-  # Cut off at the suites' wait deadline, well inside the runner's wait: a
-  # free that took the lock would still be waiting for it when cut off, and
-  # one that does not has the suites' waiting time to start and finish on a
-  # loaded host.
+  # The test cuts the free off at the suites' wait deadline, well inside the
+  # runner's wait. A free that took the lock would still be waiting for it
+  # when cut off. A free that does not take it has until the suites' wait
+  # deadline to start and finish, even on a loaded host.
   run timeout "$TEST_WAIT_SECONDS" "$script" free session-1
   [ "$status" -eq 0 ]
   [ ! -e "$marks/file-trash" ]

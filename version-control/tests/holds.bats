@@ -73,7 +73,7 @@ holding() {
 # deadline, so a holder that never took it fails the test rather than hanging
 # it.
 until_holding() {
-  wait_until 0.01 holding
+  run_until_deadline 0.01 holding
 }
 
 let_go() {
@@ -116,7 +116,7 @@ at_gate() {
 # suites' wait deadline, so a taker that never arrives fails the test rather
 # than hanging it.
 wait_at_gate() {
-  wait_until 0.01 at_gate "$1"
+  run_until_deadline 0.01 at_gate "$1"
 }
 
 # How many takers take back one hold at once. A take-back with neither its

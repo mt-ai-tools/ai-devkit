@@ -31,7 +31,7 @@ teardown() {
 
 # Waits until the file holds a line; status 1 at the suites' wait deadline.
 wait_for_file() {
-  wait_until 0.01 test -s "$1"
+  run_until_deadline 0.01 test -s "$1"
 }
 
 # Starts the stand-in program, a shell under it, and a sleep under that; sets
@@ -79,7 +79,7 @@ kernel_start_of() {
 @test "no program is found from a process that does not live" {
   start_orphan
   kill "$orphan_pid"
-  while [ -e "/proc/$orphan_pid" ]; do sleep 0.01; done
+  run_until_deadline 0.01 test ! -e "/proc/$orphan_pid"
   run find_asking_program "$orphan_pid"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
