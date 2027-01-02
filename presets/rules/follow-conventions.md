@@ -16,4 +16,4 @@ summary: Follow the written conventions, else the surrounding code; propose reco
   them.
 - Where nothing is written, match the surrounding code.
 - If you had to infer a convention — or just helped establish one —
-  propose recording it, written as write-convention-entries says.
+  propose recording it, written as write-conventions-and-guidance says.
