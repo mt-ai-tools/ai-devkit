@@ -61,13 +61,18 @@ hold_the_lock_of_one() {
   run_under_lock "$locks" one holds_the_lock_until_let_go "$1" &
 }
 
-# Waits until the other process holds the lock; status 1 after about ten
-# seconds, so a holder that never took it fails the test rather than hanging it.
+# How long, in seconds of the clock, a helper below waits before it gives up.
+# Counted in seconds, not tries: on a loaded host a try takes far longer than
+# its sleep, and a count of tries would be a budget set by the host's speed.
+HELPER_DEADLINE=120
+
+# Waits until the other process holds the lock; status 1 after
+# HELPER_DEADLINE, so a holder that never took it fails the test rather than
+# hanging it.
 until_holding() {
-  local tries=0
+  local deadline=$((SECONDS + HELPER_DEADLINE))
   until [ -e "$BATS_TEST_TMPDIR/holding" ]; do
-    tries=$((tries + 1))
-    [ "$tries" -lt 1000 ] || return 1
+    [ "$SECONDS" -lt "$deadline" ] || return 1
     sleep 0.01
   done
 }
@@ -103,15 +108,14 @@ writes_down_and_lets_go() {
 }
 
 # Waits until the gate folder holds the number of files given; status 1 after
-# about ten seconds, so a taker that never arrives fails the test rather than
+# HELPER_DEADLINE, so a taker that never arrives fails the test rather than
 # hanging it.
 wait_at_gate() {
-  local count="$1" tries=0 files
+  local count="$1" deadline=$((SECONDS + HELPER_DEADLINE)) files
   while true; do
     files=("$gate"/*)
     [ -e "${files[0]}" ] && [ "${#files[@]}" -ge "$count" ] && return 0
-    tries=$((tries + 1))
-    [ "$tries" -lt 1000 ] || return 1
+    [ "$SECONDS" -lt "$deadline" ] || return 1
     sleep 0.01
   done
 }
