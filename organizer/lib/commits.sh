@@ -86,6 +86,22 @@ is_kept_brief_name() {
   is_tracked_path "$root" "${paths[@]}"
 }
 
+# True if an entry by the name given stands as a plain file in the
+# collection's folder given, or nothing stands at its path and git tracks a
+# file there. The name must already have passed is_plain_file_name. A link
+# is refused, wherever it leads: git would commit the link itself, and one
+# leading out of the folder would pass another file for an entry's.
+is_kept_entry_name() {
+  local folder="$1" root="$2" name="$3" file within status=0
+  file="$folder/$name.md"
+  [ ! -L "$file" ] || return 1
+  [ ! -f "$file" ] || return 0
+  [ ! -e "$file" ] || return 1
+  within="$(find_folder_within "$folder" "$root")" || status=$?
+  [ "$status" -eq 0 ] || return 1
+  is_tracked_path "$root" "${within:+$within/}$name.md"
+}
+
 # --- Writes.
 
 # Commits the paths given, from the project's root, under the subject given,
@@ -147,7 +163,7 @@ commit_brief_names() {
 # Commits the files named of a collection, as commit_record_paths does. Takes
 # the collection's folder, the folder's name, the root, the subject, then the
 # names, each the name of a file directly in the folder, without its `.md`, and
-# already judged by refuse_unknown_entry. A collection's folder outside the
+# already judged by is_kept_entry_name. A collection's folder outside the
 # project's repository is not committed, said on stderr, status 0.
 commit_entry_paths() {
   local folder="$1" folder_name="$2" root="$3" subject="$4" within status=0 name names

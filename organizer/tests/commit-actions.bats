@@ -214,6 +214,16 @@ records_state() {
   [ "$actual" = "$before" ]
 }
 
+@test "convention commits an entry renamed, its file removed and the new one written, in one commit" {
+  rm "$conventions/names.md"
+  printf '# Naming\n\n- A name says what it holds.\n' >"$conventions/naming.md"
+
+  run --separate-stderr organizer convention "Names renamed" names naming
+  [ "$status" -eq 0 ]
+  changes="$(committed_changes)"
+  [ "$changes" = $'D\taidk-conventions/names.md\nA\taidk-conventions/naming.md' ]
+}
+
 @test "convention refuses a name that leaves the folder by .. or by a link, with no commit" {
   printf 'An answer written in.\n' >>"$trash"
   printf 'Outside the folder.\n' >"$project/outside.md"

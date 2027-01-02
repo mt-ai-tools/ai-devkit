@@ -79,15 +79,17 @@ save_action() {
 # Commit the files named of a collection, the conventions or the guidance, as
 # they stand. Takes the collection's folder, the folder's name for the notes,
 # the collection's word for the subject, the root, the message, then the
-# names. Refused, committing nothing, where a name is no file of the
-# collection's folder.
+# names, a removal not yet committed among them. Refused, committing
+# nothing, where a name is no file of the collection's folder and git tracks
+# none by it.
 collection_action() {
   local folder="$1" folder_name="$2" word="$3" root="$4" message="$5"
   local name names subject status=0
   shift 5
   refuse_bad_commit_message "$message" || return 1
   for name in "$@"; do
-    refuse_unknown_entry "$folder" "$folder_name" "$name" || return 1
+    is_plain_file_name "$name" && is_kept_entry_name "$folder" "$root" "$name" \
+      || { refuse_no_entry_note "$name" "$folder_name" "$folder" >&2; return 1; }
   done
   names="$(format_record_names "$@")"
   subject="$(commit_collection_subject "$names" "$word" "$message")"
