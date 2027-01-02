@@ -3,6 +3,8 @@
 # Expects the words, origin, repository, committed modules, copy steps, copy
 # pushes, copy fetches, copy left out and copy repository libraries sourced.
 
+. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/command-records.sh"
+
 # Where a copy's sub-repositories stand: at the commits their repository pins,
 # as git's own update leaves them, or each on its origin's default branch. The
 # words are the ones the kit's setting takes, so a caller hands that setting's
@@ -46,9 +48,7 @@ register_sub_repositories() {
 read_registered_url() {
   local repo="$1" name="$2"
   local -a urls=()
-  # shellcheck disable=SC2312 # The read's status is waited for below: its values may hold line breaks.
-  mapfile -d '' urls < <(git -C "$repo" config -z --get-all "submodule.$name.url" 2>/dev/null)
-  wait "$!" || return 1
+  read_command_records urls '' git -C "$repo" config -z --get-all "submodule.$name.url" 2>/dev/null || return 1
   [ "${#urls[@]}" -eq 1 ] && [ -n "${urls[0]}" ] && [[ "${urls[0]}" != *$'\n'* ]] || return 1
   printf '%s\n' "${urls[0]}"
 }
@@ -113,9 +113,7 @@ refresh_sub_repositories() {
   fi
   # In path order, so the log reads the same at every make. No path holds a
   # line break, as the read above refuses one.
-  # shellcheck disable=SC2312 # The sort's status is waited for below.
-  mapfile -t sorted < <(printf '%s\n' "${!names[@]}" | LC_ALL=C sort)
-  wait "$!" || fail_copy "$log" copy_read_gitmodules_note "$repo_what"
+  read_command_records sorted $'\n' env LC_ALL=C sort < <(printf '%s\n' "${!names[@]}") || fail_copy "$log" copy_read_gitmodules_note "$repo_what"
   for path in "${sorted[@]}"; do
     [ -n "$path" ] || continue
     what="$(copy_sub_repository_subject_log "$prefix$path")"

@@ -16,6 +16,8 @@
 # reset of them that cannot get git's lock leaves the commit made and the
 # index showing it undone.
 
+. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/command-records.sh"
+
 COMMIT_PATHS_FAILED=1
 # A path that is no path from the repository's root, that reaches outside the
 # repository, through a link or into a sub-repository; a folder that is no
@@ -100,9 +102,7 @@ commit_named_paths() (
   # another has staged in the shared index.
   GIT_INDEX_FILE="$scratch/index" git -C "$repo" read-tree HEAD || exit "$COMMIT_PATHS_FAILED"
 
-  # shellcheck disable=SC2312 # The read's status is waited for below.
-  mapfile -d '' ignored < <(GIT_INDEX_FILE="$scratch/index" git -C "$repo" ls-files -z --others --ignored --exclude-standard -- "${paths[@]}")
-  wait "$!" || exit "$COMMIT_PATHS_FAILED"
+  GIT_INDEX_FILE="$scratch/index" read_command_records ignored '' git -C "$repo" ls-files -z --others --ignored --exclude-standard -- "${paths[@]}" || exit "$COMMIT_PATHS_FAILED"
   [ "${#ignored[@]}" -eq 0 ] || exit "$COMMIT_PATHS_IGNORED"
 
   # A path that the commit checked out lacks and the working tree lacks has
@@ -123,9 +123,7 @@ commit_named_paths() (
   [ ! -e "$lock" ] || exit "$COMMIT_PATHS_LOCKED"
   # git commits only paths its index or the commit checked out knows, so a new
   # file is first made known to the shared index, with no content staged.
-  # shellcheck disable=SC2312 # The read's status is waited for below.
-  mapfile -d '' new < <(git -C "$repo" ls-files -z --others --exclude-standard -- "${given[@]}")
-  wait "$!" || exit "$COMMIT_PATHS_FAILED"
+  read_command_records new '' git -C "$repo" ls-files -z --others --exclude-standard -- "${given[@]}" || exit "$COMMIT_PATHS_FAILED"
   if [ "${#new[@]}" -gt 0 ] && ! git -C "$repo" add --intent-to-add -- "${new[@]}"; then
     [ ! -e "$lock" ] || exit "$COMMIT_PATHS_LOCKED"
     exit "$COMMIT_PATHS_FAILED"

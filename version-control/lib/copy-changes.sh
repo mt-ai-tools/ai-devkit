@@ -5,6 +5,8 @@
 # library sourced, and the copy sub-repositories library, for the words a
 # standing takes.
 
+. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/command-records.sh"
+
 # Whether the folder holds anything, a hidden file included.
 holds_anything() (
   local -a inside=()
@@ -33,9 +35,7 @@ read_copy_repositories() {
     out+="$repo"$'\n'
     lead=""
     [ "$repo" = . ] || lead="$repo/"
-    # shellcheck disable=SC2312 # The read's status is waited for below: its paths may hold line breaks.
-    mapfile -d '' entries < <(git --no-optional-locks -C "$copy/$repo" ls-files -z --stage 2>/dev/null)
-    wait "$!" || return 1
+    read_command_records entries '' git --no-optional-locks -C "$copy/$repo" ls-files -z --stage 2>/dev/null || return 1
     for entry in "${entries[@]}"; do
       [[ "$entry" == "160000 "* ]] || continue
       path="$lead${entry#*$'\t'}"
@@ -93,12 +93,8 @@ read_copy_changes() (
   while IFS= read -r repo; do
     lead=""
     [ "$repo" = . ] || lead="$repo/"
-    # shellcheck disable=SC2312 # The read's status is waited for below: its paths may hold line breaks.
-    mapfile -d '' files < <(git --no-optional-locks -C "$copy/$repo" diff -z --name-only --ignore-submodules="$ignored" HEAD -- 2>/dev/null)
-    wait "$!" || exit 1
-    # shellcheck disable=SC2312 # As above.
-    mapfile -d '' untracked < <(git --no-optional-locks -C "$copy/$repo" ls-files -z --others --exclude-standard 2>/dev/null)
-    wait "$!" || exit 1
+    read_command_records files '' git --no-optional-locks -C "$copy/$repo" diff -z --name-only --ignore-submodules="$ignored" HEAD -- 2>/dev/null || exit 1
+    read_command_records untracked '' git --no-optional-locks -C "$copy/$repo" ls-files -z --others --exclude-standard 2>/dev/null || exit 1
     for file in "${files[@]}" "${untracked[@]}"; do
       mark="$(read_change_mark "$copy/$repo" "$file")" || exit 1
       out+="$mark $lead$file"$'\n'

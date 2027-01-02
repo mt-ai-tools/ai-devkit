@@ -4,6 +4,8 @@
 # that file, and an entry nobody has committed is not yet a sub-repository the
 # project agreed to.
 
+. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/command-records.sh"
+
 # Fills the two associative arrays the caller names, each keyed by an entry's
 # name: the path the entry records, and the url it records where it records
 # one. Status 1 where the file cannot be read, or where a path or url holds a
@@ -25,9 +27,7 @@ read_committed_module_entries() {
   # version. Every entry is listed and picked out here: asked for keys by
   # pattern, git gives the same status for a file it cannot read as for one
   # naming no sub-repository.
-  # shellcheck disable=SC2312 # The read's status is waited for below: its entries hold NULs, which no variable can.
-  mapfile -d '' entries_all < <(git -C "$entries_repo" config -z --blob HEAD:.gitmodules --list)
-  wait "$!" || return 1
+  read_command_records entries_all '' git -C "$entries_repo" config -z --blob HEAD:.gitmodules --list || return 1
   for entries_entry in "${entries_all[@]}"; do
     entries_key="${entries_entry%%$'\n'*}"
     entries_value="${entries_entry#*$'\n'}"

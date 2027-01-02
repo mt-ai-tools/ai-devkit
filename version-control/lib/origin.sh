@@ -2,6 +2,8 @@
 # A repository's origin: the one url its config names, where git itself says
 # a push or a read goes, and the branch the origin names as its default.
 
+. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/command-records.sh"
+
 # Prints the url the repository's config names for its origin. Status 1,
 # printing nothing, unless it names exactly one, not empty and holding no line
 # break. The config is read whole, NUL-separated, never through a command
@@ -11,9 +13,7 @@
 get_origin_url() {
   local repo="$1"
   local -a urls=()
-  # shellcheck disable=SC2312 # The read's status is waited for below: its values may hold line breaks.
-  mapfile -d '' urls < <(git -C "$repo" config -z --get-all remote.origin.url 2>/dev/null)
-  wait "$!" || return 1
+  read_command_records urls '' git -C "$repo" config -z --get-all remote.origin.url 2>/dev/null || return 1
   [ "${#urls[@]}" -eq 1 ] && [ -n "${urls[0]}" ] && [[ "${urls[0]}" != *$'\n'* ]] || return 1
   printf '%s\n' "${urls[0]}"
 }
@@ -36,11 +36,7 @@ read_origin_urls() {
   local -a origin_flags=(--all)
   origin_sent=()
   [ "$side" = push ] && origin_flags+=(--push)
-  # The array is the caller's, filled through its name; the read's status is
-  # waited for below.
-  # shellcheck disable=SC2034,SC2312
-  mapfile -t origin_sent < <(git -C "$repo" remote get-url "${origin_flags[@]}" origin 2>/dev/null)
-  wait "$!" || return 1
+  read_command_records origin_sent $'\n' git -C "$repo" remote get-url "${origin_flags[@]}" origin 2>/dev/null || return 1
 }
 
 # Prints the branch the origin names as its default, without its refs/heads/
@@ -51,9 +47,7 @@ read_origin_urls() {
 read_origin_default_branch() {
   local repo="$1" line name=""
   local -a lines=()
-  # shellcheck disable=SC2312 # The read's status is waited for below.
-  mapfile -t lines < <(git -C "$repo" ls-remote --symref origin HEAD 2>/dev/null)
-  wait "$!" || return 1
+  read_command_records lines $'\n' git -C "$repo" ls-remote --symref origin HEAD 2>/dev/null || return 1
   for line in "${lines[@]}"; do
     case "$line" in
       "ref: refs/heads/"*$'\t'HEAD)

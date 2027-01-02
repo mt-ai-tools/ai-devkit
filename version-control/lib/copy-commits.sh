@@ -8,6 +8,8 @@
 # Each check takes a repository and ends 0 where it holds such work, 1 where
 # it holds none, and 2 where it cannot be read.
 
+. "$(dirname "${BASH_SOURCE[0]}")/../../lib/readers/command-records.sh"
+
 # Whether the tips given hold a commit the origin's default branch lacks.
 # Takes the repository, then the tips, each of which may carry a ^ to leave
 # its commits out.
@@ -46,9 +48,7 @@ holds_checked_out_commits() {
 holds_other_branch_commits() {
   local repo="$1" local_branch
   local -a tips=() kept=(^HEAD)
-  # shellcheck disable=SC2312 # The read's status is waited for below.
-  mapfile -t tips < <(git --no-optional-locks -C "$repo" for-each-ref --format='%(refname)' refs/heads/ 2>/dev/null)
-  wait "$!" || return 2
+  read_command_records tips $'\n' git --no-optional-locks -C "$repo" for-each-ref --format='%(refname)' refs/heads/ 2>/dev/null || return 2
   [ "${#tips[@]}" -gt 0 ] || return 1
   local_branch="$(read_local_default_branch "$repo")" || return 2
   [ -z "$local_branch" ] || kept+=("^$local_branch")
